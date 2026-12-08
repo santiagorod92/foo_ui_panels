@@ -3,6 +3,20 @@
 All notable changes to foo_ui_panels (Panels UI, reborn). Versions are the `v*` git tags; the
 GitHub release of each version has the downloadable `.fb2k-component`.
 
+## [1.29.0](https://github.com/santiagorod92/foo_ui_panels/compare/v1.28.0...v1.29.0) (2026-12-08)
+
+### Highlights
+- AI assistants can build and maintain your skins: Panels UI has a built-in MCP server (*View › Panels
+  UI › MCP server*), so Claude, Cursor, VS Code and other MCP clients can read and edit the skin's
+  files, see the window, press its buttons and check it for problems, in the running foobar2000.
+
+### Added
+- MCP server, off by default: local connections only, a token on every request, *Copy client setup*
+  for Claude Code, Claude Desktop, Cursor and VS Code, and *New token*. Tools: `get_skin`,
+  `list_files`, `read_file`, `search_files`, `edit_file`, `write_file`, `screenshot_window`, `click`,
+  `run_action`, `get_variables`, `set_variable`, `eval_titleformat`, `lint_skin`, `reload_skin`,
+  `set_active_skin`, `get_script_reference`, `read_log`, `get_diagnostics`.
+
 ## [1.28.0](https://github.com/santiagorod92/foo_ui_panels/compare/v1.27.3...v1.28.0) (2026-11-26)
 
 ### Highlights

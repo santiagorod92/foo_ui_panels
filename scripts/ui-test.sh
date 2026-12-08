@@ -28,6 +28,10 @@ Scenarios
                      js/probe.js checks panel name, transparency, skin colours and fonts, rects,
                      Eval, published values, JSPANEL: messages, PANEL: hide/move/reset and the
                      mini mode events, and must log "bridge: result ok" to foo_js_panel.log
+  mcp [ARTIFACT]     the MCP server (wine, mac): tests/skins/mcp copied in as the active skin, the
+                     server on with a test token (all restored after, the skin and its backups
+                     removed), then scripts/mcp-check.sh drives every tool (the curl client runs
+                     where foobar2000 runs); the window PNG from screenshot_window lands in build/ui-test/
 
 ARTIFACT: what gets deployed first. wine, win11: a DLL (default build/foo_ui_panels.dll; win11
 also re-copies skins/$SKIN like make win11-skin); mac: a .component (default
@@ -57,6 +61,9 @@ JS_VERBOSE_KEY='cfg_var.BBE2ECF8-9204-42D9-A7F1-0D5293B95080'
 SKINS_ROOT_KEY='cfg_var.1F8A6C2E-4D9B-4E71-8C3A-5B2D9E0F6A17'
 ACTIVE_SKIN_KEY='cfg_var.2A7E4C11-8B3F-4D6A-9E52-1C8F3A6B0D24'
 SIBLING="${SIBLING:-foo_navidrome}"
+MCP_KEY='cfg_var.5A1E93C7-2F64-4B08-8D3A-6EC14709B25F'
+MCP_TOKEN_KEY='cfg_var.C83B2D15-7E49-4A6C-910F-2B84D653E71A'
+MCP_TEST_TOKEN='ui-test-token-0123456789abcdef'
 
 CLEANUPS=()
 on_exit() { CLEANUPS+=("$1"); trap run_cleanups EXIT; }
@@ -154,6 +161,8 @@ c.execute('update configStrings set value=? where name=?', (''.join(f'{k}={d[k]}
 c.commit()
 PY
 }
+wine_mcp_check() { MCP_CHECK_VERBOSE="${MCP_CHECK_VERBOSE:-0}" "$REPO/scripts/mcp-check.sh" "$@"; }
+wine_backups_drop() { find "$PROFILE/foo_ui_panels-backups" -name 'main.txt.*.orig' -delete 2>/dev/null; rmdir "$PROFILE/foo_ui_panels-backups" 2>/dev/null; true; }
 wine_restart() { wine_deploy "${1:-}"; wine_start; sleep 7; wine_play; sleep 3; }
 
 win11_init() {
@@ -290,6 +299,15 @@ mac_sibling_enable() {
   g "on=~/Library/foobar2000-v2/user-components/$1; off=~/Library/foobar2000-v2/.solo-off-$1;
      if [ -d \$off ] && [ ! -d \$on ]; then mv \$off \$on; fi; true"
 }
+mac_mcp_check() {
+  g "cat > /tmp/pui-mcp-check.sh" < "$REPO/scripts/mcp-check.sh"
+  g "MCP_CHECK_VERBOSE=${MCP_CHECK_VERBOSE:-0} bash /tmp/pui-mcp-check.sh '$1' '$2' /tmp/pui-mcp.png"
+  local rc=$?
+  g "cat /tmp/pui-mcp.png" > "$3"
+  g "rm -f /tmp/pui-mcp-check.sh /tmp/pui-mcp.png"
+  return $rc
+}
+mac_backups_drop() { g "find ~/Library/foobar2000-v2/foo_ui_panels-backups -name 'main.txt.*.orig' -delete 2>/dev/null; rmdir ~/Library/foobar2000-v2/foo_ui_panels-backups 2>/dev/null; true"; }
 mac_shot() { local src; src="$("$MVM" shot | tail -1)"; mkdir -p "$(dirname "$1")"; cp "$src" "$1" && echo "$1"; }
 
 d() { local fn="${PLATFORM}_$1"; shift; "$fn" "$@"; }
@@ -382,6 +400,46 @@ scenario_bridge() {
   [ "${errs:-0}" = 0 ] && ok "no ERROR lines in the log" \
     || { since_mark | grep -E '^[0-9:.]+ +ERROR ' | tail -5; fail "no ERROR lines in the log — found $errs"; }
   d shot "$SHOTS/$PLATFORM-bridge-$(date +%Y%m%d-%H%M%S).png" >/dev/null && ok "screenshot"
+}
+
+scenario_mcp() {
+  local name=pui-mcp-test root port
+  declare -F "${PLATFORM}_mcp_check" >/dev/null || fail "the mcp scenario runs on wine and mac"
+  d deploy "${1:-}"
+  say "skin $name, MCP server on with a test token (restored on exit)"
+  root="$(d skin_put "$REPO/tests/skins/mcp" "$name" | tail -1)"
+  [ -n "$root" ] || fail "copied the mcp skin — no skins folder came back"
+  on_exit "d skin_drop '$name'"
+  on_exit "d backups_drop"
+  keep_cfg configStrings "$SKINS_ROOT_KEY"
+  keep_cfg configStrings "$ACTIVE_SKIN_KEY"
+  keep_cfg configInts "$MCP_KEY"
+  keep_cfg configStrings "$MCP_TOKEN_KEY"
+  d cfg_sql "INSERT OR REPLACE INTO configStrings VALUES ('$SKINS_ROOT_KEY', '$(sqlq "$root")');
+             INSERT OR REPLACE INTO configStrings VALUES ('$ACTIVE_SKIN_KEY', '$name');
+             INSERT OR REPLACE INTO configInts VALUES ('$MCP_KEY', 1);
+             INSERT OR REPLACE INTO configStrings VALUES ('$MCP_TOKEN_KEY', '$MCP_TEST_TOKEN');
+             INSERT OR REPLACE INTO configInts VALUES ('$VERBOSE_KEY', 1);"
+  say "relaunch foobar2000"
+  d stop
+  mark; SESSION_MARK="$MARK"
+  CRASHES0="$(d crash_count)"
+  d start
+  running || fail "foobar2000 started — it didn't"
+  expect "NOTE +skin .*loading skin .*$name" 30 "mcp skin loading"
+  expect 'NOTE +mcp .*server listening on http://127[.]0[.]0[.]1:[0-9]+/mcp' 20 "MCP server listening"
+  port="$(since_mark | grep -oE 'server listening on http://127[.]0[.]0[.]1:[0-9]+' | tail -1 | sed 's/.*://')"
+  sleep 2
+  say "mcp-check on port $port"
+  d mcp_check "http://127.0.0.1:$port/mcp" "$MCP_TEST_TOKEN" "$SHOTS/$PLATFORM-mcp-window.png" && ok "mcp-check: every tool answered as expected" || fail "mcp-check"
+  ok "window PNG from screenshot_window: $SHOTS/$PLATFORM-mcp-window.png"
+  running || fail "foobar2000 still running"
+  ok "foobar2000 still running"
+  [ "$(d crash_count)" = "$CRASHES0" ] && ok "no new crash report" || fail "no new crash report — foobar2000 wrote one"
+  MARK="$SESSION_MARK"
+  local errs; errs="$(since_mark | grep -cE '^[0-9:.]+ +ERROR ' || true)"
+  [ "${errs:-0}" = 0 ] && ok "no ERROR lines in the log" \
+    || { since_mark | grep -E '^[0-9:.]+ +ERROR ' | tail -5; fail "no ERROR lines in the log — found $errs"; }
 }
 
 smoke_steps() {
@@ -478,7 +536,7 @@ case "$PLATFORM" in
 esac
 CMD="${1:-}"; shift || true
 case "$CMD" in
-  smoke|solo|bridge) "scenario_$CMD" "$@"; say "$PLATFORM $CMD passed" ;;
+  smoke|solo|bridge|mcp) "scenario_$CMD" "$@"; say "$PLATFORM $CMD passed" ;;
   log)     d log_from 1 | tail -n "${1:-50}" ;;
   shot)    d shot "${1:-$SHOTS/$PLATFORM-$(date +%H%M%S).png}" ;;
   click)   [ "$PLATFORM" = wine ] || fail "click is wine only (use wvm/mvm click)"; wclick "$@" ;;

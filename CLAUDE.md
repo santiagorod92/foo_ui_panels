@@ -64,9 +64,15 @@ anything repo-specific stays in the repo's own sections.
   server's search) and `biography` (`artist_info`), and JS Panel's `navidrome` script object.
   `navidrome_lyrics_api` feeds Panels UI's `lyrics_panel` and JS Panel's `navidrome.GetLyricsAsync`.
 - **Shared source:** foo_js_panel compiles foo_ui_panels' `src/gfx/canvas.h` and its backends
-  (`src/platform/win/gdi_canvas.*`, `src/platform/mac/mac_canvas.*`) from the sibling checkout
-  (`PANELS_UI_SRC`); its CI checks foo_ui_panels out next to it. A change to those files is
-  built in both repos in the same round.
+  (`src/platform/win/gdi_canvas.*`, `src/platform/mac/mac_canvas.*`) and `src/mcp/` from the
+  sibling checkout (`PANELS_UI_SRC`); its CI checks foo_ui_panels out next to it. A change to those
+  files is built in both repos in the same round, and foo_ui_panels is pushed first.
+- **MCP servers:** foo_ui_panels (skins, port 41760+) and foo_js_panel (panel scripts, port 41750+)
+  each serve MCP on 127.0.0.1, off by default, a Bearer token on every request, *View › <component>
+  › MCP server*. The SDK-free core is foo_ui_panels' `src/mcp/` (`pui::mcp`: JSON, HTTP, JSON-RPC,
+  listener, PNG, `on_thread`, the file tools with per-component roots, check and after-write hooks),
+  tested in foo_ui_panels' `tests/test_mcp.cpp`; each component only adds its tools and lifecycle.
+  `scripts/mcp-check.sh` (curl) in each repo drives every tool in a real foobar2000.
 - **Hosting:** Panels UI hosts JS Panel like any foreign UI element, by name
   (`$panel(<name>,JS Panel,…)`), and hands it the skin's `panel.<name>.script` through the
   `js_panel_api.h` contract (foo_js_panel's original, vendored byte-identical in foo_ui_panels):
@@ -313,6 +319,18 @@ anything repo-specific stays in the repo's own sections.
   Input reaches it before the skin's own handling, except over a skin button; the Windows main
   window has `CS_DBLCLKS`, and `WM_LBUTTONDBLCLK` takes the skin's press path, as a second
   `WM_LBUTTONDOWN` did before. An old JS Panel without the service gets a window instead.
+- **MCP server:** `src/core/mcp_server.cpp` over the shared `src/mcp/` (see Shared conventions › MCP servers):
+  `get_skin` (from `SkinEngine::describe` + `panel_rect`), `screenshot_window` (`MainWindow::capture` →
+  `image_pixels` → `mcp::png`), `click` (`press` + `handle_click` + `release_press`, as the hosts do),
+  `run_action` (deferred with `inMainThread`, like `panels_ui_api::run_action`), pvars, `eval_text`,
+  `lint_skin`, `set_active_skin`, `get_script_reference` (`script_functions_markdown()` + README sections,
+  the README embedded by `cmake/embed_text.cmake` as `readme_text()`), and the shared file tools rooted
+  at the active skin, the skins root and `<profile>/themes`: a write reloads the skin and answers with
+  its script problems (a `.js` write is left to JS Panel's hot reload); the first original goes to
+  `<profile>/foo_ui_panels-backups`. Settings `cfg_var.5A1E93C7-…` (on) / `cfg_var.C83B2D15-…` (token),
+  menu *View › Panels UI › MCP server* (`main_menu.cpp`). `ui-test.sh <wine|mac> mcp` runs
+  `scripts/mcp-check.sh` on `tests/skins/mcp`; on the Windows 11 ARM VM the same script runs through an
+  ssh tunnel to the guest's port (the Host check ignores the port).
 - **Actions from scripts:** `panels_ui_api::run_action` defers `SKIN:`/`WIZARD:`/`MENU` actions with
   `fb2k::inMainThread`: they rebuild the skin, which would destroy the JS Panel still running the
   call (QuickJS use-after-free, seen as a crash on Windows).
@@ -421,6 +439,8 @@ anything repo-specific stays in the repo's own sections.
   (JS Panel's element GUID + how a host hands it a script; byte-identical to foo_js_panel's).
   `SkinEngine::panel_script()` reads `panel.<name>.script` and the embed passes it on
   (`create_embedded_ui_element(…, script)`).
+- `src/mcp/` — the MCP core shared with foo_js_panel (`json`, `mcp`, `mcp_files`; SDK-free, `tests/test_mcp.cpp`);
+  `src/core/mcp_server.{h,cpp}` — Panels UI's tools and lifecycle.
 - `src/core/navidrome_link.h` — `navidrome_library()` / `navidrome_library_as<v3|v4>()` (configured
   only); `src/core/http_get.{h,cpp}` — foobar2000's HTTP client GET (lyrics, biography photos).
 - `src/core/panels_ui_api.h` + `panels_ui_service.cpp` — `panels_ui::panels_ui_api` (GUID

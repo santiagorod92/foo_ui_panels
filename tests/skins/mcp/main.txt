@@ -1,0 +1,5 @@
+$drawrect(0,0,%_width%,%_height%,brushcolor-40-60-90 pencolor-null)
+$drawrect(20,20,200,80,brushcolor-200-120-40 pencolor-null)
+$font(Arial,14,bold,255-255-255)
+$alignabs(20,120,400,24,left,top)MCPTEST clicks $getpvar(mcp.clicks)
+$textbutton(20,160,160,40,Press,Press,PVAR:SET:mcp.clicks:1)

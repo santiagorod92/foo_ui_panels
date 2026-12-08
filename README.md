@@ -37,6 +37,7 @@ foobar2000. Nothing else to install: no Python, no command line.
 | Bring back **fooAvA**, the classic Panels UI skin | Panels UI | [Setting up fooAvA](#setting-up-fooava) |
 | Use **Eole**, **CaTRoX** or another Columns UI + Spider Monkey Panel theme | Panels UI + JS Panel | [Setting up Eole (or another Columns UI theme)](#setting-up-eole-or-another-columns-ui-theme) |
 | Use a skin folder someone gave me | Panels UI | Pick its folder in *Preferences › Display › Panels UI (reborn)* |
+| Have an AI assistant (Claude, Cursor, VS Code…) build or change a skin | Panels UI (+ JS Panel for its scripted panels) | [AI assistants (MCP)](#ai-assistants-mcp) |
 
 Guides written for the original Panels UI (foobar2000 0.9, such as old forum or wiki pages) don't
 apply to this component.
@@ -413,6 +414,42 @@ own):
   online search. When the server has none, lrclib.net is tried if online search is on, or from
   the panel's "Search online" link.
 
+## AI assistants (MCP)
+
+Panels UI has a built-in [Model Context Protocol](https://modelcontextprotocol.io) server, so an AI
+assistant can build and maintain skins in your running foobar2000: read and edit the skin's files,
+see the window, press its buttons, change its variables and check it for problems. Same on Windows
+and macOS, nothing else to install. [JS Panel](https://github.com/santiagorod92/foo_js_panel) has its
+own server for the JavaScript inside a skin's JS Panels; with both connected, the assistant can work
+on a whole theme like Eole.
+
+1. **View › Panels UI › MCP server › Enabled.** The server listens on `http://127.0.0.1:41760/mcp`
+   (the next free port up to 41769 if that one is taken), only on this computer.
+2. **View › Panels UI › MCP server › Copy client setup** copies the URL, the token and ready-made
+   configuration for Claude Code (`claude mcp add --transport http foo_ui_panels … --header
+   "Authorization: Bearer <token>"`), Cursor / VS Code / Windsurf (`url` + `Authorization` header) and
+   Claude Desktop (through [`mcp-remote`](https://www.npmjs.com/package/mcp-remote), needs Node.js).
+3. Ask, for example: *"Move the cover to the right, make the title bigger and add a button that
+   toggles the playlist."*
+
+| Tool | What it does |
+|---|---|
+| `get_skin` | the active skin: folder, main script, the other skins, window size, every panel with its rect, script problems |
+| `list_files` / `read_file` / `search_files` | the skin's files (and the other skins', and `<profile>/themes`) |
+| `edit_file` / `write_file` | change a file (a unique piece of text replaced, or the whole file): the skin reloads and the answer lists its script problems |
+| `screenshot_window` | the player window as a PNG |
+| `click` | press at a point, as a user would (runs the skin button there) |
+| `run_action` / `set_variable` / `get_variables` / `eval_titleformat` | a button action (`PANEL:`, `SKIN:`, playback…), the skin's variables, an expression with the skin's functions |
+| `lint_skin` / `reload_skin` / `set_active_skin` | an offline check of a skin folder; reload; switch skins (a new skin is a folder written under the skins root) |
+| `get_script_reference` | every `$function`, the `foo_ui_panels.ini` keys, how JS Panels are hosted |
+| `read_log` / `get_diagnostics` | `foo_ui_panels.log` and the *Copy Diagnostics* report |
+
+**Security.** The server can change files and run commands, so it is off until you turn it on,
+accepts connections from this computer only, requires the token on every request and refuses
+requests from web pages (Host and Origin checks). *MCP server › New token* replaces the token. Files
+can only be touched in the skins folder and `<profile>/themes`, and the first time a file is
+overwritten its original is kept in `<profile>/foo_ui_panels-backups/`.
+
 ## Works with JS Panel
 
 [JS Panel](https://github.com/santiagorod92/foo_js_panel) (`foo_js_panel`, same author) draws panels
@@ -702,6 +739,7 @@ make ui ARGS=solo                          # the same with foo_navidrome moved o
 SIBLING=foo_js_panel make ui ARGS=solo     # ... or without JS Panel
 make ui-bridge / make mac-vm-bridge        # the Panels UI <-> JS Panel bridge, checked by tests/skins/bridge/js/probe.js
 make win11-smoke / make mac-vm-smoke       # the same scenario on real Windows 11 / the macOS VM
+make ui-mcp / make mac-vm-mcp              # the MCP server: every tool through scripts/mcp-check.sh (curl) on tests/skins/mcp
 make ui-compare ARGS='smoke'               # all three, step matrix marking where they differ (PARALLEL=1: at once)
 make ui ARGS='restart'                     # graceful close, install build/ DLL, relaunch + play
 make ui ARGS='click X Y r'                 # also dbl, wheelN, key:VK, type:TEXT, bmclick, …

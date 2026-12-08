@@ -89,6 +89,7 @@ endif()
 file(GLOB COMP_SRC CONFIGURE_DEPENDS
   "${CMAKE_SOURCE_DIR}/src/core/*.cpp"
   "${CMAKE_SOURCE_DIR}/src/panels/*.cpp"
+  "${CMAKE_SOURCE_DIR}/src/mcp/*.cpp"
   "${CMAKE_SOURCE_DIR}/src/platform/${PLATFORM_DIR}/*.cpp"
   "${CMAKE_SOURCE_DIR}/src/platform/${PLATFORM_DIR}/*.mm")
 file(GLOB THIRD_PARTY_SRC "${CMAKE_SOURCE_DIR}/third_party/*/*.c")
@@ -98,6 +99,9 @@ target_compile_options(pui_third_party PRIVATE -w)
 include(cmake/embed_images.cmake)
 pui_embed_images("${CMAKE_SOURCE_DIR}/res" "${PUI_GENERATED_DIR}/builtin_images.cpp")
 list(APPEND COMP_SRC "${PUI_GENERATED_DIR}/builtin_images.cpp")
+include(cmake/embed_text.cmake)
+pui_embed_text(readme_text "${CMAKE_SOURCE_DIR}/README.md" "${PUI_GENERATED_DIR}/readme_text.cpp")
+list(APPEND COMP_SRC "${PUI_GENERATED_DIR}/readme_text.cpp")
 
 if(WIN32)
   if(WIN_ARCH STREQUAL "arm64ec")

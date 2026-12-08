@@ -1,3 +1,4 @@
+#include "mcp_server.h"
 #include "skin_engine.h"
 #include "skin_paths.h"
 #include "ui_logic.h"
@@ -10,6 +11,7 @@ namespace {
 const GUID g_group_panels = { 0xb2d74e19, 0x5c3a, 0x4f86, { 0x9e, 0x17, 0x0a, 0x6c, 0x8d, 0x2f, 0x4b, 0x53 } };
 const GUID g_group_skins = { 0xc7a15f3e, 0x2d84, 0x4b69, { 0x8f, 0x01, 0x5e, 0x3b, 0x9a, 0x7c, 0x6d, 0x24 } };
 const GUID g_group_skin_cmds = { 0xd4e82a61, 0x7b9f, 0x4c35, { 0xa6, 0xd0, 0x1f, 0x8e, 0x3c, 0x5b, 0x9a, 0x72 } };
+const GUID g_group_mcp = { 0x8f3c61a2, 0x4d07, 0x4e95, { 0xb1, 0x6a, 0x2c, 0x90, 0x5e, 0xd4, 0x37, 0x8b } };
 
 class translated_group : public mainmenu_group_popup {
 public:
@@ -27,6 +29,7 @@ private:
 FB2K_SERVICE_FACTORY_PARAMS(translated_group, g_group_panels, mainmenu_groups::view, mainmenu_commands::sort_priority_dontcare, "Panels UI");
 FB2K_SERVICE_FACTORY_PARAMS(translated_group, g_group_skins, g_group_panels, mainmenu_commands::sort_priority_base + 1, N_("Skin"));
 FB2K_SERVICE_FACTORY_PARAMS(translated_group, g_group_skin_cmds, g_group_panels, mainmenu_commands::sort_priority_base + 2, N_("Skin commands"));
+FB2K_SERVICE_FACTORY_PARAMS(translated_group, g_group_mcp, g_group_panels, mainmenu_commands::sort_priority_base + 3, N_("MCP server"));
 
 SkinEngine* engine() { return SkinEngine::live().empty() ? nullptr : SkinEngine::live().front(); }
 
@@ -127,6 +130,53 @@ public:
     }
 };
 FB2K_SERVICE_FACTORY(panels_commands);
+
+class mcp_commands : public mainmenu_commands {
+    enum Cmd { kEnabled, kCopySetup, kNewToken, kCount };
+public:
+    t_uint32 get_command_count() override { return kCount; }
+    GUID get_command(t_uint32 i) override {
+        GUID g = { 0x3b7e0d59, 0xa2c4, 0x4f18, { 0x86, 0x5d, 0x1e, 0xb3, 0x7a, 0x40, 0xc9, 0x20 } };
+        g.Data4[7] = (unsigned char)(g.Data4[7] + i);
+        return g;
+    }
+    void get_name(t_uint32 i, pfc::string_base& out) override {
+        out = i == kEnabled ? tr(N_("Enabled")) : i == kCopySetup ? tr(N_("Copy client setup")) : tr(N_("New token"));
+    }
+    bool get_description(t_uint32 i, pfc::string_base& out) override {
+        out = i == kEnabled ? tr(N_("Serves the Model Context Protocol on this computer (127.0.0.1) so AI assistants can read and edit the skin, see the window and run its actions. Every request needs the token."))
+            : i == kCopySetup ? tr(N_("Copies the server's URL, its token and the configuration for Claude Code, Claude Desktop, Cursor and VS Code."))
+                              : tr(N_("Replaces the token; clients using the old one are refused."));
+        return true;
+    }
+    GUID get_parent() override { return g_group_mcp; }
+    bool get_display(t_uint32 i, pfc::string_base& text, t_uint32& flags) override {
+        get_name(i, text);
+        flags = i == kEnabled && mcp_enabled() ? flag_checked : 0;
+        return true;
+    }
+    void execute(t_uint32 i, service_ptr_t<service_base>) override {
+        if (i == kEnabled) {
+            set_mcp_enabled(!mcp_enabled());
+            std::string msg;
+            if (!mcp_enabled()) msg = tr("The MCP server is off.");
+            else if (!mcp_listening()) msg = tr("The MCP server couldn't start; see the log.");
+            else msg = trf("The MCP server is listening on {0}.", { mcp_status().substr(std::string("listening on ").size()) }) + "\n\n" +
+                       tr("Use View > Panels UI > MCP server > Copy client setup to connect an AI assistant.");
+            ui::message_box(nullptr, "Panels UI", msg);
+            return;
+        }
+        if (i == kNewToken) mcp_new_token();
+        if (!mcp_listening()) {
+            ui::message_box(nullptr, "Panels UI", tr("Turn the MCP server on first: View > Panels UI > MCP server > Enabled."));
+            return;
+        }
+        const std::string setup = mcp_setup_text();
+        const bool ok = ui::copy_to_clipboard(setup);
+        ui::message_box(nullptr, "Panels UI", std::string(ok ? tr("Copied to the clipboard:") : tr("Couldn't copy to the clipboard:")) + "\n\n" + setup);
+    }
+};
+FB2K_SERVICE_FACTORY(mcp_commands);
 
 class skin_list_commands : public mainmenu_commands {
 public:

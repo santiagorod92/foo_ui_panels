@@ -1,5 +1,5 @@
 .PHONY: help build build-arm64ec build-x86 deploy launch run kill clean check-portable test i18n-check i18n-missing skin-lint fcl-skin fooava-skin pui-skin docs mac-build mac-vm mac-vm-open mac-vm-test mac-vm-skin mac-vm-navidrome mac-vm-navidrome-config \
-	ui ui-smoke ui-bridge ui-compare mac-vm-smoke mac-vm-bridge win11-smoke win11 win11-open win11-test win11-release win11-skin \
+	ui ui-smoke ui-bridge ui-mcp ui-compare mac-vm-smoke mac-vm-bridge mac-vm-mcp win11-smoke win11 win11-open win11-test win11-release win11-skin \
 	win-test win11-arm win11-arm-deploy win11-arm-skin win11-arm-test
 
 help:
@@ -86,7 +86,7 @@ SDK_ROOT ?= $(shell ./scripts/toolchain.sh | sed -n 's/^SDK_ROOT=//p')
 CXX_HOST ?= clang++
 CC_HOST ?= clang
 check-portable:
-	@set -e; for f in src/core/*.cpp src/panels/*.cpp; do \
+	@set -e; for f in src/core/*.cpp src/panels/*.cpp src/mcp/*.cpp; do \
 	  $(CXX_HOST) -std=c++20 -fsyntax-only -DNDEBUG -isystem $(SDK_ROOT) -isystem $(SDK_ROOT)/foobar2000 $$f; \
 	done; echo "portable: ok"
 
@@ -195,6 +195,12 @@ ui-bridge: build
 
 mac-vm-bridge: mac-build
 	./scripts/ui-test.sh mac bridge
+
+ui-mcp: build
+	./scripts/ui-test.sh wine mcp
+
+mac-vm-mcp: mac-build
+	./scripts/ui-test.sh mac mcp
 
 win11-smoke: build
 	./scripts/ui-test.sh win11 smoke

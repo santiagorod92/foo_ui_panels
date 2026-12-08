@@ -11,6 +11,7 @@ on:
       - '.gitignore'
       - 'scripts/deploy.sh'
       - 'scripts/ui-test.sh'
+      - 'scripts/mcp-check.sh'
       - 'scripts/mac-vm-navidrome.sh'
       - 'scripts/wizard-*.sh'
       - 'scripts/extract-macos-sdk.py'
@@ -18,6 +19,7 @@ on:
       - 'tools/wclick.c'
       - 'tools/macclick.m'
       - 'tests/skins/bridge/**'
+      - 'tests/skins/mcp/**'
   pull_request:
     paths-ignore:
       - '**.md'
@@ -27,6 +29,7 @@ on:
       - '.gitignore'
       - 'scripts/deploy.sh'
       - 'scripts/ui-test.sh'
+      - 'scripts/mcp-check.sh'
       - 'scripts/mac-vm-navidrome.sh'
       - 'scripts/wizard-*.sh'
       - 'scripts/extract-macos-sdk.py'
@@ -34,6 +37,7 @@ on:
       - 'tools/wclick.c'
       - 'tools/macclick.m'
       - 'tests/skins/bridge/**'
+      - 'tests/skins/mcp/**'
   workflow_dispatch:
 
 permissions:
