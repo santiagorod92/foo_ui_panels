@@ -1,6 +1,7 @@
 #include "test.h"
 #include "core/fs_util.h"
 #include "core/prefs_model.h"
+#include <algorithm>
 #include <filesystem>
 
 using namespace pui;
