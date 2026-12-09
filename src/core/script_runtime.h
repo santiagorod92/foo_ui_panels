@@ -45,6 +45,7 @@ struct ScriptEnv {
     virtual void set_tray(const std::string&) {}
     virtual void set_title(const std::string&) {}
     virtual bool font_exists(const std::string&) { return false; }
+    virtual bool has_albumart() { return false; }
 };
 
 struct ScriptState {
@@ -120,6 +121,7 @@ private:
     bool f_gp_draw_rectangle(const ScriptArgs&, ScriptOut&);
     bool f_stub(const ScriptArgs&, ScriptOut&);
     bool f_fontexists(const ScriptArgs&, ScriptOut&);
+    bool f_has_albumart(const ScriptArgs&, ScriptOut&);
 
     std::string eval_arg(const std::string& in);
     std::string image_path(const std::string& raw);

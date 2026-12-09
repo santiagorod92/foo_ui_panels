@@ -234,6 +234,7 @@ public:
         spec.face = face;
         return cv && cv->set_font(spec);
     }
+    bool has_albumart() override { return pui::has_now_playing_art(); }
     void set_title(const std::string& t) override { if (m_e->m_main) m_e->m_main->set_title(t); }
 
 private:
