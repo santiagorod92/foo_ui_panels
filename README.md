@@ -826,6 +826,6 @@ in detail. Changes reach `main` through pull requests.
 ## License
 
 The component's source code is released under the [MIT License](LICENSE). It includes
-[miniz](https://github.com/richgel999/miniz) 3.0.2 (MIT, `third_party/miniz/LICENSE`) and
+[miniz](https://github.com/richgel999/miniz) 3.1.2 (MIT, `third_party/miniz/LICENSE`) and
 [bzip2](https://sourceware.org/bzip2/) 1.0.8 (BSD-style, `third_party/bzip2/LICENSE`).
 fooAvA and its artwork belong to dawxxx666, who licenses them under CC BY-NC-SA 3.0.
