@@ -36,6 +36,7 @@ public:
 
     size_t group_at(int y) const;
     int  item_at(int y) const;
+    int  header_first_item_at(int y) const;
     int  item_top(int idx) const;
     bool is_group_first(int idx) const;
     int  drop_index_at(int y) const;

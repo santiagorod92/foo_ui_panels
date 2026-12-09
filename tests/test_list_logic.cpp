@@ -114,6 +114,19 @@ TEST("GroupedRows: runs and layout") {
     CHECK_EQ(L.group_at(59), (size_t)0);
     CHECK_EQ(L.group_at(60), (size_t)1);
     CHECK(L.is_group_first(0) && !L.is_group_first(1) && L.is_group_first(2));
+    CHECK_EQ(L.header_first_item_at(-1), -1);
+    CHECK_EQ(L.header_first_item_at(0), 0);
+    CHECK_EQ(L.header_first_item_at(39), 0);
+    CHECK_EQ(L.header_first_item_at(40), -1);
+    CHECK_EQ(L.header_first_item_at(60), 2);
+    CHECK_EQ(L.header_first_item_at(99), 2);
+    CHECK_EQ(L.header_first_item_at(100), -1);
+    CHECK_EQ(L.header_first_item_at(500), -1);
+    GroupedRows flat(0, 10);
+    flat.set_groups({ 4 });
+    CHECK_EQ(flat.header_first_item_at(5), -1);
+    GroupedRows none(40, 10);
+    CHECK_EQ(none.header_first_item_at(5), -1);
 }
 
 TEST("GroupedRows: drop index and reveal") {

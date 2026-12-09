@@ -138,6 +138,12 @@ int GroupedRows::item_at(int y) const {
     return i < group_size(g) ? (int)(m_start[g] + i) : -1;
 }
 
+int GroupedRows::header_first_item_at(int y) const {
+    if (m_start.empty() || y < 0 || y >= content_height()) return -1;
+    const size_t g = group_at(y);
+    return y - group_top(g) < m_header ? (int)m_start[g] : -1;
+}
+
 int GroupedRows::item_top(int idx) const {
     if (idx < 0 || (size_t)idx >= m_count) return -1;
     return (int)(group_of(idx) + 1) * m_header + idx * m_row;

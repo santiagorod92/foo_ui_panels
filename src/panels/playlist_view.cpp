@@ -560,6 +560,11 @@ int PlaylistView::item_at(int y) {
     return layout().item_at(y - header_h() + m_scroll);
 }
 
+int PlaylistView::group_first_at(int y) {
+    if (y < header_h()) return -1;
+    return layout().header_first_item_at(y - header_h() + m_scroll);
+}
+
 int PlaylistView::drop_index_at(int y) { return layout().drop_index_at(std::max(0, y - header_h()) + m_scroll); }
 
 void PlaylistView::clamp_scroll() {
@@ -586,6 +591,7 @@ int PlaylistView::star_under(int x) const {
 
 void PlaylistView::on_click(int x, int y, bool dbl, bool shift, bool ctrl) {
     int idx = item_at(y);
+    if (idx < 0 && dbl) idx = group_first_at(y);
     if (idx < 0) return;
     auto pm = playlist_manager::get();
     const int star = star_under(x);

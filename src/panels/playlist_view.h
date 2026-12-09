@@ -31,6 +31,7 @@ private:
     void on_click(int x, int y, bool dbl, bool shift, bool ctrl);
     void on_rclick(int x, int y);
     int  item_at(int y);
+    int  group_first_at(int y);
     int  drop_index_at(int y);
     bool has_stars() const;
     int  star_under(int x) const;
