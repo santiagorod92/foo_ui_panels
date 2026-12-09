@@ -620,7 +620,7 @@ anything repo-specific stays in the repo's own sections.
 ### Cross-build gotchas (handled in build.sh/toolchain, don't re-discover)
 - Release CRT only: xwin ships no debug CRT → toolchain forces Release; x64/x86 link it
   statically (`/MT`), ARM64EC dynamically (`/MD`, below).
-- ARM64EC (clang-cl, LLVM 22): `src/platform/win/arm64ec_compat.h` (force-included) stubs pfc's
+- ARM64EC (clang-cl, LLVM 23): `src/platform/win/arm64ec_compat.h` (force-included) stubs pfc's
   `__rdtsc`/`__cpuid`; `/U__x86_64__` (clang defines it, MSVC doesn't); `-fno-builtin` (libm
   intrinsic libcalls get no exit thunk → `undefined symbol: #log10`).
 - **ARM64EC links the CRT dynamically, against a generated UCRT import lib.** Up to 1.12.0 it
