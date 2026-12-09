@@ -127,6 +127,8 @@ TEST("map_type: legacy panel types") {
     CHECK_EQ(std::string(map_type("Channel spectrum panel")), std::string("Spectrum"));
     CHECK(panel_kind("spectrum-analyzer") == PanelKind::Embedded);
     CHECK_EQ(std::string(map_type("spectrum-analyzer")), std::string("Spectrum"));
+    CHECK(panel_kind("album-art-extended") == PanelKind::Embedded);
+    CHECK_EQ(std::string(map_type("album-art-extended")), std::string("Album Art (Extended)"));
     CHECK_EQ(std::string(map_type("Single Column Playlist")), std::string("Playlist View"));
     CHECK(map_type("Peakmeter") == nullptr);
     CHECK(map_type("Album Art") == nullptr);

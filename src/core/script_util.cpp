@@ -246,6 +246,7 @@ PanelKind panel_kind(const std::string& type, PanelZ* z) {
 const char* map_type(const std::string& t) {
     auto has = [&](const char* k) { return t.find(k) != std::string::npos; };
     if (has("Channel spectrum") || t == "Spectrum" || t == "spectrum-analyzer") return "Spectrum";
+    if (t == "album-art-extended") return "Album Art (Extended)";
     if (has("Table Playlist")) return nullptr;
     if (has("Single Column Playlist") || has("ELPlaylist")) return "Playlist View";
     if (has("Track Display") || has("Peakmeter") || has("Peak Meter") || has("Album Art") || has("Lyric") || has("Playlist switcher") || has("Seek") || has("Volume") || has("Chronflow") ||
