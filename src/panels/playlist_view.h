@@ -13,7 +13,7 @@ class SkinEngine;
 
 class PlaylistView : public ui::View {
 public:
-    explicit PlaylistView(SkinEngine* engine) : m_engine(engine) {}
+    explicit PlaylistView(SkinEngine* engine, bool table = false) : m_engine(engine), m_table(table) {}
 
     void on_attached() override;
     void paint(gfx::Canvas& cv) override;
@@ -45,7 +45,10 @@ private:
     void sort_by(ColumnRef c);
     void header_menu(int x, int y);
     std::vector<CustomColumn> custom_columns() const;
-    std::vector<HeaderColumn> columns(int w) const { return playlist_header_columns(w, has_stars(), custom_columns()); }
+    std::vector<HeaderColumn> columns(int w) const {
+        return m_table ? table_columns(w, custom_columns()) : playlist_header_columns(w, has_stars(), custom_columns());
+    }
+    void paint_table(gfx::Canvas& cv, int W, int H, int top, gfx::Color hl);
     const service_ptr_t<titleformat_object>& script(const std::string& spec);
     std::map<std::string, service_ptr_t<titleformat_object>> m_scripts;
 
@@ -67,8 +70,10 @@ private:
     };
 
     SkinEngine* m_engine = nullptr;
+    bool m_table = false;
     std::unique_ptr<Events> m_events;
     GroupedRows m_layout{ 46, 19 };
+    static constexpr int kTableRowH = 22, kTableHeaderH = 24;
     bool m_dirty = true;
     int m_scroll = 0;
     bool m_restoreScroll = true;

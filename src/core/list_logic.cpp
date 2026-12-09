@@ -191,7 +191,10 @@ bool parse_custom_column(const std::string& spec, CustomColumn& out) {
         c.right = parts.back() == "right";
         parts.pop_back();
     }
-    if (parts.size() > 1 && !parts.back().empty() &&
+    if (parts.size() > 1 && parts.back() == "*") {
+        c.width = 0;
+        parts.pop_back();
+    } else if (parts.size() > 1 && !parts.back().empty() &&
         parts.back().find_first_not_of("0123456789") == std::string::npos) {
         c.width = std::clamp(std::atoi(parts.back().c_str()), 16, 400);
         parts.pop_back();
@@ -218,6 +221,21 @@ std::vector<HeaderColumn> playlist_header_columns(int view_w, bool stars, const 
         v.push_back({ { PlaylistColumn::Custom, (int)i }, (int)x, custom[i].width, custom[i].label });
     if (stars) v.push_back({ PlaylistColumn::Rating, ratingX, lengthX - ratingX, tr("Rating") });
     v.push_back({ PlaylistColumn::Length, lengthX, std::max(0, view_w - lengthX), tr("Length") });
+    return v;
+}
+
+std::vector<HeaderColumn> table_columns(int view_w, const std::vector<CustomColumn>& cols) {
+    int fixed = 0;
+    bool flex = false;
+    for (const auto& c : cols) { if (c.width > 0) fixed += c.width; else flex = true; }
+    const int flexW = flex ? std::max(60, view_w - fixed) : 0;
+    std::vector<HeaderColumn> v;
+    int x = 0;
+    for (size_t i = 0; i < cols.size() && x < view_w; ++i) {
+        const int w = std::min(cols[i].width > 0 ? cols[i].width : flexW, view_w - x);
+        v.push_back({ { PlaylistColumn::Custom, (int)i }, x, w, cols[i].label });
+        x += w;
+    }
     return v;
 }
 

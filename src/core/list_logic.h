@@ -63,6 +63,7 @@ struct CustomColumn { std::string label, format; int width = 60; bool right = fa
 bool parse_custom_column(const std::string& spec, CustomColumn& out);
 struct HeaderColumn { ColumnRef col; int x = 0, w = 0; std::string label; };
 std::vector<HeaderColumn> playlist_header_columns(int view_w, bool stars, const std::vector<CustomColumn>& custom = {});
+std::vector<HeaderColumn> table_columns(int view_w, const std::vector<CustomColumn>& cols);
 ColumnRef header_column_at(const std::vector<HeaderColumn>& cols, int x);
 const char* playlist_sort_format(PlaylistColumn c);
 struct SortState { ColumnRef col; bool desc = false; };

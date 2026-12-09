@@ -48,11 +48,19 @@ const service_ptr_t<titleformat_object>& PlaylistView::script(const std::string&
 std::vector<CustomColumn> PlaylistView::custom_columns() const {
     std::vector<CustomColumn> v;
     if (!m_engine) return v;
+    const std::string prefix = m_table ? "table.column." : "playlist.column.";
     for (int i = 1;; ++i) {
-        const std::string spec = m_engine->config().str("playlist.column." + std::to_string(i));
+        const std::string spec = m_engine->config().str(prefix + std::to_string(i));
         if (spec.empty()) break;
         CustomColumn c;
         if (parse_custom_column(spec, c)) v.push_back(std::move(c));
+    }
+    if (m_table && v.empty()) {
+        static const char* const kDefaults[] = {
+            "#|[%tracknumber%]|44|right", "Artist|[%artist%]|200", "Album|[%album%]|260", "Title|[%title%]|*",
+            "Duration|[%length%]|70|right", "Rating|@stars|80", "Plays|[%play_count%]|50|right",
+            "Last played|[%last_played%]|110" };
+        for (const char* d : kDefaults) { CustomColumn c; if (parse_custom_column(d, c)) v.push_back(std::move(c)); }
     }
     return v;
 }
@@ -74,6 +82,7 @@ std::string PlaylistView::scroll_state_key() const {
 
 void PlaylistView::on_attached() {
     if (!m_events) m_events = std::make_unique<Events>(this);
+    if (m_table) m_layout = GroupedRows(0, kTableRowH);
 }
 
 const GroupedRows& PlaylistView::layout() {
@@ -81,6 +90,11 @@ const GroupedRows& PlaylistView::layout() {
     g_pl.ensure();
     auto pm = playlist_manager::get();
     const t_size n = pm->activeplaylist_get_item_count();
+    if (m_table) {
+        m_layout.set_groups(n ? std::vector<size_t>{ n } : std::vector<size_t>{});
+        m_dirty = false;
+        return m_layout;
+    }
     std::vector<std::string> keys(n);
     for (t_size i = 0; i < n; ++i) {
         metadb_handle_ptr h; pm->activeplaylist_get_item_handle(h, i);
@@ -139,6 +153,7 @@ void PlaylistView::paint(gfx::Canvas& cv) {
         m_engine->set_view_state(scroll_state_key(), std::to_string(m_scroll));
     }
     const int top = header_h();
+    if (m_table) { paint_table(cv, W, H, top, hl); paint_header(cv, hl); return; }
     const std::vector<CustomColumn> custom = custom_columns();
     std::vector<HeaderColumn> cells;
     int titleR = W - 150;
@@ -226,7 +241,52 @@ void PlaylistView::paint(gfx::Canvas& cv) {
     if (top > 0) paint_header(cv, hl);
 }
 
+void PlaylistView::paint_table(gfx::Canvas& cv, int W, int H, int top, gfx::Color hl) {
+    auto col = [this](const char* role, gfx::Color def) { return m_engine ? m_engine->color("playlist", role, def) : def; };
+    const GroupedRows& L = layout();
+    const int ROW_H = L.row_h();
+    auto pm = playlist_manager::get();
+    const int n = (int)pm->activeplaylist_get_item_count();
+    metadb_handle_ptr np; playback_control::get()->get_now_playing(np);
+    const std::vector<CustomColumn> custom = custom_columns();
+    const std::vector<HeaderColumn> cols = columns(W);
+    cv.set_font(kRowFont);
+    for (int idx = std::max(0, m_scroll / ROW_H); idx < n; ++idx) {
+        const int y = idx * ROW_H - m_scroll + top;
+        if (y >= H) break;
+        if (y + ROW_H <= top) continue;
+        metadb_handle_ptr h; pm->activeplaylist_get_item_handle(h, idx);
+        const bool playing = np.is_valid() && h == np;
+        const bool selected = pm->activeplaylist_is_item_selected(idx);
+        if (playing)       fill_gradient_v(cv, 2, y, W - 4, ROW_H, hl);
+        else if (selected) fill_alpha(cv, 2, y, W - 4, ROW_H, hl, 90);
+        else if (idx % 2)  fill_alpha(cv, 0, y, W, ROW_H, gfx::Color(255, 255, 255), 6);
+        const gfx::Color tc = (playing || selected) ? col("row_text_selected", gfx::Color(255, 255, 255))
+                                                    : col("row_text", gfx::Color(205, 215, 235));
+        for (const auto& c : cols) {
+            const CustomColumn& cc = custom[c.col.custom];
+            const gfx::Rect r = gfx::Rect::ltrb(c.x + 6, y, c.x + c.w - 6, y + ROW_H);
+            if (cc.format == "@stars") {
+                int stars = idx == m_hover_row ? m_hover_stars : atoi(fmt(h, g_pl.rating).get_ptr());
+                stars = std::max(0, std::min(5, stars));
+                std::string s;
+                for (int i = 0; i < 5; ++i) s += i < stars ? "\xE2\x98\x85" : "\xE2\x98\x86";
+                cv.draw_text(s, r, gfx::kSingleLine | gfx::kVCenter, tc);
+            } else {
+                pfc::string8 cell = fmt(h, script(cc.format));
+                cv.draw_text(cell.get_ptr(), r, gfx::kSingleLine | gfx::kVCenter | gfx::kEndEllipsis |
+                             (cc.right ? gfx::kAlignRight : 0u), tc);
+            }
+        }
+    }
+    if (m_dragging && m_drop_idx >= 0) {
+        const int ly = std::min(m_drop_idx, n) * ROW_H + top - m_scroll;
+        cv.fill_rect(gfx::Rect{ 2, ly - 1, W - 4, 2 }, gfx::Color(std::min(255, hl.r + 80), std::min(255, hl.g + 80), std::min(255, hl.b + 80)));
+    }
+}
+
 int PlaylistView::header_h() const {
+    if (m_table) return kTableHeaderH;
     return m_engine && m_engine->config().num("playlist.header", 0) ? 20 : 0;
 }
 
@@ -242,7 +302,7 @@ void PlaylistView::paint_header(gfx::Canvas& cv, gfx::Color hl) {
     cv.set_font(kSubFont);
     const gfx::Color sep = col("separator", gfx::Color(40, 55, 90));
     const std::vector<CustomColumn> custom = custom_columns();
-    for (const auto& c : playlist_header_columns(W, has_stars(), custom)) {
+    for (const auto& c : columns(W)) {
         if (c.w <= 0) continue;
         const bool sorted = c.col == m_sort.col, hover = c.col == m_hover_col;
         if (hover) fill_alpha(cv, c.x, 0, c.w, HH, gfx::Color(255, 255, 255), 24);
@@ -271,6 +331,7 @@ void PlaylistView::sort_by(ColumnRef c) {
     if (s.col.kind == PlaylistColumn::Custom) {
         const std::vector<CustomColumn> custom = custom_columns();
         if (s.col.custom >= 0 && s.col.custom < (int)custom.size()) spec = custom[s.col.custom].format;
+        if (spec == "@stars") spec = playlist_sort_format(PlaylistColumn::Rating);
     }
     if (spec.empty()) return;
     auto pm = playlist_manager::get();
@@ -331,6 +392,13 @@ void PlaylistView::ensure_visible(int idx) {
 }
 
 int PlaylistView::star_under(int x) const {
+    if (m_table) {
+        if (!host()) return 0;
+        const std::vector<CustomColumn> custom = custom_columns();
+        for (const auto& c : columns(host()->bounds().w))
+            if (custom[c.col.custom].format == "@stars") return star_at(StarStrip{ c.x + 6, std::max(0, c.w - 12) }, x);
+        return 0;
+    }
     if (!has_stars() || !host()) return 0;
     return star_at(star_strip(host()->bounds().w), x);
 }

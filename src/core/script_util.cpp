@@ -233,7 +233,7 @@ PanelKind panel_kind(const std::string& type, PanelZ* z) {
     else if (has("Track Display"))                                 k = PanelKind::TrackDisplay;
     else if (has("Seek"))                                          { k = PanelKind::Seekbar; zz = PanelZ::Bottom; }
     else if (has("Volume"))                                        { k = PanelKind::Volume; zz = PanelZ::Bottom; }
-    else if (has("Single Column Playlist") || has("ELPlaylist"))   { k = PanelKind::Playlist; zz = PanelZ::Bottom; }
+    else if (has("Table Playlist") || has("Single Column Playlist") || has("ELPlaylist")) { k = PanelKind::Playlist; zz = PanelZ::Bottom; }
     else if (has("Album list") || has("Graphical Browser") || has("Chronflow")) k = PanelKind::AlbumList;
     else if (has("Peakmeter") || has("Peak Meter"))                { k = PanelKind::PeakMeter; zz = PanelZ::Top; }
     else if (has("Album Art"))                                     k = PanelKind::AlbumArt;
@@ -246,6 +246,7 @@ PanelKind panel_kind(const std::string& type, PanelZ* z) {
 const char* map_type(const std::string& t) {
     auto has = [&](const char* k) { return t.find(k) != std::string::npos; };
     if (has("Channel spectrum") || t == "Spectrum")      return "Spectrum";
+    if (has("Table Playlist")) return nullptr;
     if (has("Single Column Playlist") || has("ELPlaylist")) return "Playlist View";
     if (has("Track Display") || has("Peakmeter") || has("Peak Meter") || has("Album Art") || has("Lyric") || has("Playlist switcher") || has("Seek") || has("Volume") || has("Chronflow") ||
         has("Quick Search") || has("Album list") || has("Graphical Browser") || has("Biography") || has("Library Filter"))

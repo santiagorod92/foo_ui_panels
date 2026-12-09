@@ -431,10 +431,19 @@ private:
 
 class MacEmbeddedPanel : public EmbeddedPanel {
 public:
-    MacEmbeddedPanel(NSViewController* vc, NSView* parent) : m_vc(vc) { [parent addSubview:vc.view]; }
+    MacEmbeddedPanel(NSViewController* vc, NSView* parent) : m_vc(vc) {
+        vc.view.translatesAutoresizingMaskIntoConstraints = YES;
+        [parent addSubview:vc.view];
+    }
     ~MacEmbeddedPanel() override { [m_vc.view removeFromSuperview]; }
     void set_bounds(const gfx::Rect& r, bool to_top) override {
         NSView* v = m_vc.view;
+        for (NSLayoutConstraint* c in [v.constraints copy]) {
+            if (c.firstItem == v && c.secondItem == nil &&
+                (c.firstAttribute == NSLayoutAttributeWidth || c.firstAttribute == NSLayoutAttributeHeight))
+                c.active = NO;
+        }
+        v.autoresizingMask = NSViewNotSizable;
         v.frame = NSMakeRect(r.x, r.y, r.w, r.h);
         if (to_top && v.superview) { NSView* sv = v.superview; [sv addSubview:v positioned:NSWindowAbove relativeTo:nil]; }
     }

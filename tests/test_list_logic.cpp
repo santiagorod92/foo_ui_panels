@@ -376,3 +376,24 @@ TEST("playlist header: custom columns sit between the title and the rating") {
     s = next_sort(s, ColumnRef(PlaylistColumn::Custom, 0));
     CHECK(s.col.custom == 0); CHECK(!s.desc);
 }
+
+TEST("table playlist: columns run left to right and one flexible column takes the rest") {
+    CustomColumn c;
+    CHECK(parse_custom_column("Title|[%title%]|*", c));
+    CHECK_EQ(c.width, 0); CHECK_EQ(c.format, std::string("[%title%]"));
+    CHECK(parse_custom_column("Length|%length%|70|right", c));
+    CHECK_EQ(c.width, 70); CHECK(c.right);
+    std::vector<CustomColumn> cols = { { "#", "%tracknumber%", 40, true }, { "Title", "%title%", 0, false },
+                                       { "Time", "%length%", 70, true } };
+    auto v = table_columns(500, cols);
+    CHECK_EQ(v.size(), (size_t)3);
+    CHECK_EQ(v[0].x, 0);   CHECK_EQ(v[0].w, 40);
+    CHECK_EQ(v[1].x, 40);  CHECK_EQ(v[1].w, 390);
+    CHECK_EQ(v[2].x, 430); CHECK_EQ(v[2].w, 70);
+    CHECK(v[1].col == ColumnRef(PlaylistColumn::Custom, 1));
+    CHECK(header_column_at(v, 450) == ColumnRef(PlaylistColumn::Custom, 2));
+    v = table_columns(100, cols);
+    CHECK_EQ(v[1].w, 60);
+    CHECK_EQ(v.back().x + v.back().w, 100);
+    CHECK(table_columns(0, cols).empty());
+}
