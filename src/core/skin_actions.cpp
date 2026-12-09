@@ -130,6 +130,40 @@ bool SkinEngine::run_button_action(const std::string& action) {
     if (a == "Stop")              { pc->stop(); return true; }
     if (a == "Play" || a == "Pause" || a == "play" || a == "pause") { pc->play_or_pause(); return true; }
     if (a == "Playback/Random")   { pc->start(playback_control::track_command_rand, false); return true; }
+    if (a == "Playback/Now playing" || a == "View/Show now playing") {
+        metadb_handle_ptr np;
+        if (pc->get_now_playing(np) && np.is_valid()) {
+            auto pm = playlist_manager::get();
+            t_size pl = pfc_infinite, idx = pfc_infinite;
+            if (!pm->get_playing_item_location(&pl, &idx)) {
+                const t_size active = pm->get_active_playlist();
+                auto find_in = [&](t_size p) -> bool {
+                    if (p == pfc_infinite) return false;
+                    const t_size cnt = pm->playlist_get_item_count(p);
+                    for (t_size i = 0; i < cnt; ++i) {
+                        metadb_handle_ptr h;
+                        pm->playlist_get_item_handle(h, p, i);
+                        if (h == np) { pl = p; idx = i; return true; }
+                    }
+                    return false;
+                };
+                if (!find_in(active)) {
+                    const t_size pcnt = pm->get_playlist_count();
+                    for (t_size p = 0; p < pcnt; ++p)
+                        if (p != active && find_in(p)) break;
+                }
+            }
+            if (pl != pfc_infinite && idx != pfc_infinite) {
+                if (pm->get_active_playlist() != pl) pm->set_active_playlist(pl);
+                pm->playlist_clear_selection(pl);
+                pm->playlist_set_selection_single(pl, idx, true);
+                pm->playlist_set_focus_item(pl, idx);
+            }
+            request_scroll_to_track(np);
+            repaint_all();
+        }
+        return true;
+    }
 
     if (a.compare(0, 9, "PVAR:SET:") == 0) {
         std::string rest = a.substr(9);
@@ -417,7 +451,7 @@ bool SkinEngine::handle_click(int x, int y) {
     if (m_problemMarker.contains(x, y)) { open_main_script_editor(); return true; }
     std::vector<std::string> actions;
     for (const auto& b : m_st.buttons) if (button_hit(b, x, y)) actions.push_back(b.action);
-    for (const auto& a : actions) run_button_action(a);
+    for (const auto& a : actions) run_actions(a);
     return !actions.empty();
 }
 

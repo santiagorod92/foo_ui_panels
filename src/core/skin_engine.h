@@ -139,6 +139,12 @@ public:
         if (!m_pvars_loaded) { load_pvars(); m_pvars_loaded = true; }
         m_st.pvars["_view." + key] = value;
     }
+    void request_scroll_to_track(const metadb_handle_ptr& track) { m_scrollToTrack = track; }
+    metadb_handle_ptr take_scroll_to_track() {
+        metadb_handle_ptr t = m_scrollToTrack;
+        m_scrollToTrack.release();
+        return t;
+    }
 
     int pvar_int(const std::string& key, int def);
     std::string pvar_str(const std::string& key);
@@ -264,6 +270,7 @@ private:
     std::set<std::string> m_childShown;
     PanelOverrides m_panelOverrides;
     std::string m_creatingPanel;
+    metadb_handle_ptr m_scrollToTrack;
     std::unique_ptr<PopupView> m_popup;
     std::unique_ptr<ui::ViewHost> m_popupHost;
 

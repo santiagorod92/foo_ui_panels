@@ -314,6 +314,21 @@ void PlaylistView::paint(gfx::Canvas& cv) {
         m_restoreScroll = false;
         m_scroll = m_savedScroll = atoi(m_engine->view_state(scroll_state_key()).c_str());
     }
+    if (m_engine) {
+        metadb_handle_ptr target = m_engine->take_scroll_to_track();
+        if (target.is_valid()) {
+            m_restoreScroll = false;
+            const t_size count = pm->activeplaylist_get_item_count();
+            for (t_size i = 0; i < count; ++i) {
+                metadb_handle_ptr h;
+                pm->activeplaylist_get_item_handle(h, i);
+                if (h == target) {
+                    m_scroll = L.reveal(m_scroll, (int)i, view_h());
+                    break;
+                }
+            }
+        }
+    }
     clamp_scroll();
     if (m_engine && m_scroll != m_savedScroll) {
         m_savedScroll = m_scroll;
