@@ -45,24 +45,191 @@ const service_ptr_t<titleformat_object>& PlaylistView::script(const std::string&
     return it->second;
 }
 
-std::vector<CustomColumn> PlaylistView::custom_columns() const {
+namespace {
+
+struct BuiltinColumn { const char* id; const char* spec; };
+
+const BuiltinColumn kBuiltinColumns[] = {
+    { "", "Item index|@index|50|right" },
+    { "", "Artist|[%artist%]|200" },
+    { "", "Album|[%album%]|220" },
+    { "", "Artist/album|$if2(%album artist%,%artist%)[ - %album%]|260" },
+    { "", "Track no|[%tracknumber%]|60|right" },
+    { "", "Title|[%title%]|*" },
+    { "", "Title / track artist|%title%[ '//' %track artist%]|300" },
+    { "", "Date|[%date%]|70" },
+    { "", "Duration|[%length%]|70|right" },
+    { "", "Codec|%codec%|60" },
+    { "", "Bitrate|[%bitrate% kbps]|80|right" },
+    { "", "Playing|@playing|24" },
+    { "", "File name|%filename%|200" },
+    { "", "File extension|$ext(%path%)|60" },
+    { "", "File path|%path%|300" },
+    { "", "File size|$div(%filesize%,1024) KB|80|right" },
+    { "", "Rating|@stars|84" },
+    { "", "Play Count|[%play_count%]|70|right" },
+    { "", "Last Played|[%last_played%]|120" },
+    { "", "First Played|[%first_played%]|120" },
+    { "", "Date Added|[%added%]|120" },
+    { "", "Album artist|[%album artist%]|180" },
+    { "", "Genre|[%genre%]|120" },
+    { "", "Disc|[%discnumber%]|44|right" },
+    { "", "Composer|[%composer%]|160" },
+    { "", "Folder|$directory(%path%)|220" } };
+
+std::vector<ProviderColumn> provider_columns() {
+    std::vector<ProviderColumn> out;
+    service_enum_t<fb2k::playlistColumnProvider> e;
+    fb2k::playlistColumnProvider::ptr p;
+    auto str = [](fb2k::stringRef s) { return s.is_valid() ? std::string(s->c_str()) : std::string(); };
+    while (e.next(p)) {
+        const size_t n = p->numColumns();
+        for (size_t i = 0; i < n; ++i) {
+            ProviderColumn c;
+            c.id = pfc::print_guid(p->columnID(i)).get_ptr();
+            c.label = str(p->columnName(i));
+            c.format = str(p->columnFormatSpec(i));
+            c.sort = str(p->columnSortScript(i));
+            c.right = (p->columnFlags(i) & fb2k::playlistColumnProvider::flag_alignMask) == fb2k::playlistColumnProvider::flag_alignRight;
+            out.push_back(std::move(c));
+        }
+    }
+    for (const auto& b : kBuiltinColumns) {
+        if (!*b.id) continue;
+        CustomColumn parsed;
+        if (!parse_custom_column(b.spec, parsed)) continue;
+        out.push_back({ b.id, parsed.label, parsed.format, "", parsed.right });
+    }
+    return out;
+}
+
+std::string default_ui_config() {
+    try {
+        return std::string(fb2k::configStore::get()->getConfigString("mac.playlist.columns")->c_str());
+    } catch (...) {
+        return std::string();
+    }
+}
+
+}
+
+std::vector<CustomColumn> PlaylistView::catalog_columns() const {
     std::vector<CustomColumn> v;
     if (!m_engine) return v;
-    const std::string prefix = m_table ? "table.column." : "playlist.column.";
+    auto add = [&v](CustomColumn c, bool shown) {
+        for (const auto& e : v) if (e.label == c.label) return;
+        c.shown = shown;
+        v.push_back(std::move(c));
+    };
+    auto builtin = [](const std::string& label, CustomColumn& out) {
+        for (const auto& b : kBuiltinColumns) {
+            CustomColumn c;
+            if (parse_custom_column(b.spec, c) && c.label == label) { out = c; return true; }
+        }
+        return false;
+    };
+    const std::vector<ProviderColumn> prov = provider_columns();
+    std::vector<CustomColumn> ini;
     for (int i = 1;; ++i) {
-        const std::string spec = m_engine->config().str(prefix + std::to_string(i));
+        const std::string spec = m_engine->config().str("table.column." + std::to_string(i));
+        if (spec.empty()) break;
+        CustomColumn c;
+        if (parse_custom_column(spec, c)) ini.push_back(std::move(c));
+    }
+    const std::string mode = m_engine->config().str("table.columns");
+    size_t unresolved = 0;
+    std::vector<CustomColumn> du;
+    if (mode == "default_ui") du = default_ui_columns(default_ui_config(), prov, &unresolved);
+    const bool duShown = unresolved == 0 && std::any_of(du.begin(), du.end(), [](const CustomColumn& c) { return c.shown; });
+    if (mode == "ini" && !ini.empty()) {
+        for (const auto& c : ini) add(c, true);
+    } else if (duShown) {
+        for (const auto& c : du) add(c, c.shown);
+    } else {
+        static const char* const kDefaultOrder[] = { "Playing", "Item index", "Rating", "Track no", "Title", "Album",
+                                                     "Artist", "Duration", "Play Count", "Last Played" };
+        for (const char* label : kDefaultOrder) {
+            CustomColumn c;
+            if (!builtin(label, c)) continue;
+            for (const auto& p : prov)
+                if (p.label == label && c.format != "@stars" && c.format[0] != '@') {
+                    c.format = p.format; c.sort = p.sort; c.right = p.right;
+                    break;
+                }
+            add(c, true);
+        }
+    }
+    for (const auto& c : ini) add(c, false);
+    for (const auto& c : du) add(c, false);
+    for (const auto& p : prov) {
+        CustomColumn c;
+        c.label = p.label; c.format = p.format; c.sort = p.sort; c.right = p.right; c.width = 110;
+        if (!c.label.empty()) add(c, false);
+    }
+    for (const auto& b : kBuiltinColumns) {
+        CustomColumn c;
+        if (parse_custom_column(b.spec, c)) add(c, false);
+    }
+    return v;
+}
+
+std::vector<CustomColumn> PlaylistView::custom_columns() const {
+    if (m_table)
+        return m_engine ? apply_column_widths(columns_for_order(catalog_columns(), m_engine->view_state("table.cols")),
+                                              m_engine->view_state("table.widths"))
+                        : std::vector<CustomColumn>();
+    std::vector<CustomColumn> v;
+    if (!m_engine) return v;
+    for (int i = 1;; ++i) {
+        const std::string spec = m_engine->config().str("playlist.column." + std::to_string(i));
         if (spec.empty()) break;
         CustomColumn c;
         if (parse_custom_column(spec, c)) v.push_back(std::move(c));
     }
-    if (m_table && v.empty()) {
-        static const char* const kDefaults[] = {
-            "#|[%tracknumber%]|44|right", "Artist|[%artist%]|200", "Album|[%album%]|260", "Title|[%title%]|*",
-            "Duration|[%length%]|70|right", "Rating|@stars|80", "Plays|[%play_count%]|50|right",
-            "Last played|[%last_played%]|110" };
-        for (const char* d : kDefaults) { CustomColumn c; if (parse_custom_column(d, c)) v.push_back(std::move(c)); }
-    }
     return v;
+}
+
+void PlaylistView::set_column_order(const std::string& order) {
+    if (!m_engine) return;
+    m_engine->set_view_state("table.cols", order);
+    m_sort = SortState();
+    m_hover_col = ColumnRef();
+    invalidate();
+}
+
+void PlaylistView::table_header_menu(int x, int y) {
+    const std::vector<CustomColumn> catalog = catalog_columns();
+    const std::vector<CustomColumn> shown = custom_columns();
+    const std::vector<HeaderColumn> cols = columns(host()->bounds().w);
+    ui::Menu m;
+    for (size_t i = 0; i < catalog.size(); ++i) {
+        ui::MenuItem it;
+        it.label = catalog[i].label;
+        it.id = 1 + (int)i;
+        for (const auto& s : shown) if (s.label == catalog[i].label) it.checked = true;
+        m.push_back(it);
+    }
+    m.push_back(ui::MenuItem::sep());
+    ui::MenuItem reset;
+    reset.label = tr("Reset columns");
+    reset.id = 900;
+    m.push_back(reset);
+    m.push_back(ui::MenuItem::sep());
+    for (size_t i = 0; i < cols.size(); ++i) {
+        ui::MenuItem it;
+        it.label = trf("Sort by {0}", { cols[i].label });
+        it.id = 1000 + (int)i;
+        it.checked = cols[i].col == m_sort.col;
+        m.push_back(it);
+    }
+    const int id = ui::popup_menu(host(), x, y, m);
+    if (id >= 1 && id <= (int)catalog.size())
+        set_column_order(toggle_column_order(catalog, m_engine->view_state("table.cols"), catalog[id - 1].label));
+    else if (id == 900) {
+        m_engine->set_view_state("table.widths", "");
+        set_column_order("");
+    }
+    else if (id >= 1000 && id - 1000 < (int)cols.size()) sort_by(cols[id - 1000].col);
 }
 
 PlaylistView::Events::Events(PlaylistView* v)
@@ -266,7 +433,11 @@ void PlaylistView::paint_table(gfx::Canvas& cv, int W, int H, int top, gfx::Colo
         for (const auto& c : cols) {
             const CustomColumn& cc = custom[c.col.custom];
             const gfx::Rect r = gfx::Rect::ltrb(c.x + 6, y, c.x + c.w - 6, y + ROW_H);
-            if (cc.format == "@stars") {
+            if (cc.format == "@index") {
+                cv.draw_text(std::to_string(idx + 1), r, gfx::kSingleLine | gfx::kVCenter | gfx::kAlignRight, tc);
+            } else if (cc.format == "@playing") {
+                if (playing) cv.draw_text("\xE2\x96\xB6", r, gfx::kSingleLine | gfx::kVCenter | gfx::kAlignCenter, tc);
+            } else if (cc.format == "@stars") {
                 int stars = idx == m_hover_row ? m_hover_stars : atoi(fmt(h, g_pl.rating).get_ptr());
                 stars = std::max(0, std::min(5, stars));
                 std::string s;
@@ -322,6 +493,15 @@ void PlaylistView::paint_header(gfx::Canvas& cv, gfx::Color hl) {
         }
         if (c.x > 0) cv.line(c.x, 4, c.x, HH - 4, sep);
     }
+    if (m_col_drag) {
+        const std::vector<HeaderColumn> cols = columns(W);
+        if (m_col_press >= 0 && m_col_press < (int)cols.size())
+            fill_alpha(cv, cols[m_col_press].x, 0, cols[m_col_press].w, HH, gfx::Color(0, 0, 0), 110);
+        if (m_col_slot >= 0 && !cols.empty()) {
+            const int sx = m_col_slot < (int)cols.size() ? cols[m_col_slot].x : cols.back().x + cols.back().w;
+            cv.fill_rect(gfx::Rect{ std::max(0, sx - 1), 2, 2, HH - 4 }, hl);
+        }
+    }
     cv.line(0, HH - 1, W, HH - 1, sep);
 }
 
@@ -330,10 +510,11 @@ void PlaylistView::sort_by(ColumnRef c) {
     std::string spec = playlist_sort_format(s.col.kind);
     if (s.col.kind == PlaylistColumn::Custom) {
         const std::vector<CustomColumn> custom = custom_columns();
-        if (s.col.custom >= 0 && s.col.custom < (int)custom.size()) spec = custom[s.col.custom].format;
+        if (s.col.custom >= 0 && s.col.custom < (int)custom.size())
+            spec = custom[s.col.custom].sort.empty() ? custom[s.col.custom].format : custom[s.col.custom].sort;
         if (spec == "@stars") spec = playlist_sort_format(PlaylistColumn::Rating);
     }
-    if (spec.empty()) return;
+    if (spec.empty() || spec[0] == '@') return;
     auto pm = playlist_manager::get();
     const t_size n = pm->activeplaylist_get_item_count();
     const auto& tf = script(spec);
@@ -458,6 +639,30 @@ bool PlaylistView::has_stars() const {
 }
 
 void PlaylistView::on_mouse_move(int x, int y, unsigned, bool left_down) {
+    if (m_rs_col >= 0 && left_down) {
+        const std::vector<CustomColumn> custom = custom_columns();
+        if (m_rs_col < (int)custom.size()) {
+            m_engine->set_view_state("table.widths", set_column_width(m_engine->view_state("table.widths"),
+                                                                       custom[m_rs_col].label, m_rs_w + x - m_rs_x));
+            invalidate();
+        }
+        return;
+    }
+    if (m_table && !left_down) {
+        const bool over = y < header_h() && column_resize_handle(columns(host()->bounds().w), x) >= 0;
+        if (over != m_resize_cursor) {
+            m_resize_cursor = over;
+            host()->set_cursor(over ? ui::Cursor::ResizeH : ui::Cursor::Arrow);
+        }
+    }
+    if (m_col_press >= 0 && left_down) {
+        if (!m_col_drag && std::abs(x - m_col_press_x) > kDragThreshold) m_col_drag = true;
+        if (m_col_drag) {
+            const int slot = column_drop_slot(columns(host()->bounds().w), x);
+            if (slot != m_col_slot) { m_col_slot = slot; invalidate(); }
+            return;
+        }
+    }
     if (m_press_idx >= 0 && left_down) {
         if (!m_dragging && std::abs(y - m_press_y) > kDragThreshold) {
             m_dragging = true;
@@ -489,10 +694,26 @@ void PlaylistView::on_mouse_leave() {
 
 void PlaylistView::on_mouse_down(const ui::MouseEvent& e) {
     if (e.y < header_h()) {
-        if (e.button == ui::MouseButton::Left)
+        if (m_table && e.button == ui::MouseButton::Left) {
+            const std::vector<HeaderColumn> cols = columns(host()->bounds().w);
+            const int handle = column_resize_handle(cols, e.x);
+            if (handle >= 0) {
+                m_rs_col = handle; m_rs_x = e.x; m_rs_w = cols[handle].w;
+                host()->capture_mouse(true);
+                return;
+            }
+            for (size_t i = 0; i < cols.size(); ++i)
+                if (e.x >= cols[i].x && e.x < cols[i].x + cols[i].w) {
+                    m_col_press = (int)i; m_col_press_x = e.x; m_col_drag = false; m_col_slot = -1;
+                    host()->capture_mouse(true);
+                    break;
+                }
+        } else if (e.button == ui::MouseButton::Left)
             sort_by(header_column_at(columns(host()->bounds().w), e.x));
-        else if (e.button == ui::MouseButton::Right)
-            header_menu(e.x, e.y);
+        else if (e.button == ui::MouseButton::Right) {
+            if (m_table) table_header_menu(e.x, e.y);
+            else header_menu(e.x, e.y);
+        }
         return;
     }
     if (e.button == ui::MouseButton::Left) {
@@ -513,6 +734,25 @@ void PlaylistView::on_mouse_down(const ui::MouseEvent& e) {
 }
 
 void PlaylistView::on_mouse_up(const ui::MouseEvent& e) {
+    if (e.button == ui::MouseButton::Left && m_rs_col >= 0) {
+        host()->capture_mouse(false);
+        m_rs_col = -1;
+        invalidate();
+        return;
+    }
+    if (e.button == ui::MouseButton::Left && m_col_press >= 0) {
+        host()->capture_mouse(false);
+        const std::vector<HeaderColumn> cols = columns(host()->bounds().w);
+        const int from = m_col_press, slot = m_col_slot;
+        const bool dragged = m_col_drag;
+        m_col_press = -1; m_col_drag = false; m_col_slot = -1;
+        if (dragged && slot >= 0)
+            set_column_order(move_column_order(catalog_columns(), m_engine->view_state("table.cols"), from, slot));
+        else if (!dragged && from < (int)cols.size())
+            sort_by(cols[from].col);
+        invalidate();
+        return;
+    }
     if (e.button != ui::MouseButton::Left || m_press_idx < 0) return;
     host()->capture_mouse(false);
     host()->kill_timer(kTimerAutoScroll);

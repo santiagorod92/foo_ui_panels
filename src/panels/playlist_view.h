@@ -49,6 +49,9 @@ private:
         return m_table ? table_columns(w, custom_columns()) : playlist_header_columns(w, has_stars(), custom_columns());
     }
     void paint_table(gfx::Canvas& cv, int W, int H, int top, gfx::Color hl);
+    std::vector<CustomColumn> catalog_columns() const;
+    void set_column_order(const std::string& order);
+    void table_header_menu(int x, int y);
     const service_ptr_t<titleformat_object>& script(const std::string& spec);
     std::map<std::string, service_ptr_t<titleformat_object>> m_scripts;
 
@@ -85,6 +88,9 @@ private:
     std::string m_find;
 
     int m_press_idx = -1, m_press_y = 0;
+    int m_col_press = -1, m_col_press_x = 0, m_col_slot = -1;
+    bool m_col_drag = false, m_resize_cursor = false;
+    int m_rs_col = -1, m_rs_x = 0, m_rs_w = 0;
     bool m_press_deferred = false;
     bool m_dragging = false;
     int m_drop_idx = -1;
