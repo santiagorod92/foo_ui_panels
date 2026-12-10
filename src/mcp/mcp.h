@@ -98,6 +98,13 @@ using Post = std::function<void(std::function<void()>)>;
 std::vector<Tool> on_thread(std::vector<Tool> tools, Post post, const std::atomic<bool>& quitting, std::function<void(const std::string&)> trace);
 
 std::string random_token();
+struct ClientSetup {
+    std::string name;
+    std::string text;
+};
+
+std::vector<ClientSetup> client_setups(const std::string& server, const std::string& url, const std::string& token);
 std::string setup_text(const std::string& server, const std::string& url, const std::string& token);
+std::string mask_token(const std::string& text, const std::string& token);
 
 }

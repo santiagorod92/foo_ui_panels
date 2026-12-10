@@ -322,3 +322,30 @@ TEST("mcp files: list, read, search, write and edit with checks, CRLF, backups a
     CHECK_EQ(backups, 3);
     CHECK_EQ(original, std::string("var x = 1;\n"));
 }
+
+TEST("mcp setup: every client gets the URL and the bearer token, the setup text lists them all") {
+    const auto clients = pui::mcp::client_setups("srv", "http://127.0.0.1:41760/mcp", "abc123");
+    CHECK(clients.size() >= 6);
+    for (const auto& c : clients) {
+        CHECK(!c.name.empty());
+        CHECK(c.text.find("http://127.0.0.1:41760/mcp") != std::string::npos);
+        CHECK(c.text.find("Bearer abc123") != std::string::npos);
+    }
+    CHECK_EQ(clients[0].text, std::string("claude mcp add --transport http srv http://127.0.0.1:41760/mcp --header \"Authorization: Bearer abc123\""));
+    CHECK_EQ(clients[1].text, std::string("[mcp_servers.srv]\nurl = \"http://127.0.0.1:41760/mcp\"\nhttp_headers = { \"Authorization\" = \"Bearer abc123\" }"));
+    for (const auto& c : clients)
+        if (c.text[0] == '{') {
+            pui::mcp::Json j;
+            CHECK(pui::mcp::Json::parse(c.text, j) && j.is_object());
+        }
+    const std::string all = pui::mcp::setup_text("srv", "http://127.0.0.1:41760/mcp", "abc123");
+    CHECK(all.rfind("srv MCP server\nURL: http://127.0.0.1:41760/mcp\nToken: abc123\n", 0) == 0);
+    for (const auto& c : clients) CHECK(all.find(c.name + ":\n" + c.text) != std::string::npos);
+}
+
+TEST("mcp setup: the token is masked wherever it appears") {
+    CHECK_EQ(pui::mcp::mask_token("Bearer 0123456789abcdef0123 and 0123456789abcdef0123", "0123456789abcdef0123"),
+             std::string("Bearer ************ and ************"));
+    CHECK_EQ(pui::mcp::mask_token("abc", ""), std::string("abc"));
+    CHECK_EQ(pui::mcp::mask_token("key k", "k"), std::string("*ey *"));
+}

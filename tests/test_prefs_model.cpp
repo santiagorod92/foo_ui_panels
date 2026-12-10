@@ -24,6 +24,10 @@ struct FakeBackend : PrefsBackend {
     std::string skin_dir(const std::string& r, const std::string& a) override {
         return !r.empty() && !a.empty() ? r + "/" + a : root + "/own";
     }
+    std::string token = "0123456789abcdef";
+    std::string mcp_url() override { return "http://127.0.0.1:41760/mcp"; }
+    std::string mcp_token() override { return token; }
+    void mcp_new_token() override { token = "fedcba9876543210"; }
 };
 struct Skins {
     std::string dir;
@@ -202,4 +206,27 @@ TEST("prefs: the skin list leaves out subfolders that aren't skins") {
     CHECK_EQ(m.main_script(), s.dir + "/docs/fooava/fooava.txt");
     m.set_root(s.dir + "/docs/fooava");
     CHECK(m.skins() == (std::vector<std::string>{ "images", "panels" }));
+}
+
+TEST("prefs: the MCP token is masked until shown, each client's command carries it, the switch applies") {
+    Skins s;
+    FakeBackend b; b.root = s.dir;
+    PrefsModel m(b);
+    m.load();
+    CHECK_EQ(m.mcp_token(false), std::string("************"));
+    CHECK_EQ(m.mcp_token(true), std::string("0123456789abcdef"));
+    CHECK(m.mcp_client_labels().size() >= 6);
+    CHECK_EQ(m.mcp_command(true),
+             std::string("claude mcp add --transport http foo_ui_panels http://127.0.0.1:41760/mcp --header \"Authorization: Bearer 0123456789abcdef\""));
+    CHECK(m.mcp_command(false).find("0123456789abcdef") == std::string::npos);
+    m.set_mcp_client(2);
+    CHECK(m.mcp_command(true).rfind("gemini mcp add", 0) == 0);
+    m.set_mcp_client(-1);
+    CHECK_EQ(m.mcp_client(), 2);
+    m.mcp_new_token();
+    CHECK(m.mcp_command(true).find("fedcba9876543210") != std::string::npos);
+    m.set_mcp_enabled(true);
+    CHECK(m.changed());
+    m.apply();
+    CHECK(b.stored.mcpEnabled);
 }

@@ -480,14 +480,34 @@ std::string random_token() {
     return out;
 }
 
-std::string setup_text(const std::string& server, const std::string& url, const std::string& token) {
-    return server + " MCP server\nURL: " + url + "\nToken: " + token + "\n\nClaude Code:\nclaude mcp add --transport http " + server + " " + url +
-           " --header \"Authorization: Bearer " + token +
-           "\"\n\nCursor, VS Code, Windsurf and other clients with HTTP support (mcpServers entry):\n{ \"" + server +
-           "\": { \"type\": \"http\", \"url\": \"" + url + "\", \"headers\": { \"Authorization\": \"Bearer " + token +
-           "\" } } }\n\nClaude Desktop and other stdio-only clients (needs Node.js):\n{ \"" + server +
-           "\": { \"command\": \"npx\", \"args\": [\"-y\", \"mcp-remote\", \"" + url +
-           "\", \"--header\", \"Authorization:${AUTH_HEADER}\"], \"env\": { \"AUTH_HEADER\": \"Bearer " + token + "\" } } }\n";
+std::vector<ClientSetup> client_setups(const std::string& server, const std::string& url, const std::string& token) {
+    const std::string bearer = "Bearer " + token;
+    const std::string headers = "\"headers\": { \"Authorization\": \"" + bearer + "\" }";
+    return {
+        { "Claude Code", "claude mcp add --transport http " + server + " " + url + " --header \"Authorization: " + bearer + "\"" },
+        { "Codex (~/.codex/config.toml)", "[mcp_servers." + server + "]\nurl = \"" + url + "\"\nhttp_headers = { \"Authorization\" = \"" + bearer + "\" }" },
+        { "Gemini CLI", "gemini mcp add --transport http " + server + " " + url + " --header \"Authorization: " + bearer + "\"" },
+        { "Cursor (~/.cursor/mcp.json)", "{ \"mcpServers\": { \"" + server + "\": { \"url\": \"" + url + "\", " + headers + " } } }" },
+        { "VS Code (mcp.json)", "{ \"servers\": { \"" + server + "\": { \"type\": \"http\", \"url\": \"" + url + "\", " + headers + " } } }" },
+        { "Claude Desktop (claude_desktop_config.json, needs Node.js)",
+          "{ \"mcpServers\": { \"" + server + "\": { \"command\": \"npx\", \"args\": [\"-y\", \"mcp-remote\", \"" + url +
+              "\", \"--header\", \"Authorization:${AUTH_HEADER}\"], \"env\": { \"AUTH_HEADER\": \"" + bearer + "\" } } } }" },
+    };
 }
+
+std::string setup_text(const std::string& server, const std::string& url, const std::string& token) {
+    std::string out = server + " MCP server\nURL: " + url + "\nToken: " + token + "\n";
+    for (const ClientSetup& c : client_setups(server, url, token)) out += "\n" + c.name + ":\n" + c.text + "\n";
+    return out;
+}
+
+std::string mask_token(const std::string& text, const std::string& token) {
+    if (token.empty()) return text;
+    const std::string dots(token.size() < 12 ? token.size() : 12, '*');
+    std::string out = text;
+    for (std::size_t at = out.find(token); at != std::string::npos; at = out.find(token, at + dots.size())) out.replace(at, token.size(), dots);
+    return out;
+}
+
 
 }

@@ -3,6 +3,14 @@
 All notable changes to foo_ui_panels (Panels UI, reborn). Versions are the `v*` git tags; the
 GitHub release of each version has the downloadable `.fb2k-component`.
 
+## [1.30.0](https://github.com/santiagorod92/foo_ui_panels/compare/v1.29.0...v1.30.0) (2026-12-10)
+
+### Added
+- *Preferences › Display › Panels UI (reborn)* has an **MCP** tab: turn the server on or off, see its
+  address, the token masked with an eye button to show it and *New token*, and **Copy command** for
+  Claude Code, Codex, Gemini CLI, Cursor, VS Code or Claude Desktop with the token filled in. *Copy
+  client setup* now includes Codex and Gemini CLI too.
+
 ## [1.29.0](https://github.com/santiagorod92/foo_ui_panels/compare/v1.28.0...v1.29.0) (2026-12-08)
 
 ### Highlights

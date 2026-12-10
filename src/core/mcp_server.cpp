@@ -329,6 +329,10 @@ std::string mcp_status() {
     return "listening on http://127.0.0.1:" + std::to_string(listener().port()) + "/mcp";
 }
 
-std::string mcp_setup_text() { return mcp::setup_text("foo_ui_panels", "http://127.0.0.1:" + std::to_string(listener().port()) + "/mcp", token()); }
+std::string mcp_url() { return "http://127.0.0.1:" + std::to_string(listener().running() ? listener().port() : kFirstPort) + "/mcp"; }
+
+std::string mcp_token() { return token(); }
+
+std::string mcp_setup_text() { return mcp::setup_text("foo_ui_panels", mcp_url(), token()); }
 
 }

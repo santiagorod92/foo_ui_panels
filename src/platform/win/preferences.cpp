@@ -63,6 +63,7 @@ enum {
     kIdAccentSwatch = 1033, kIdAccentPickBtn = 1034, kIdAccentClearBtn = 1035,
     kIdTab = 1040,
     kIdVerbose = 1050, kIdCopyDiag = 1051, kIdOpenLog = 1052, kIdReportIssue = 1053,
+    kIdMcpEnabled = 1060, kIdMcpEye = 1061, kIdMcpNewToken = 1062, kIdMcpClient = 1063, kIdMcpCopy = 1064,
 };
 
 const wchar_t* kPageClass = L"foo_ui_panels_prefs_page";
@@ -104,7 +105,7 @@ private:
 
     void apply_theme() {
         m_dark = dark::enabled();
-        for (HWND page : { m_wnd, m_pageGeneral, m_pageScript, m_pageVariables, m_pageOverrides, m_pageDiag })
+        for (HWND page : { m_wnd, m_pageGeneral, m_pageScript, m_pageVariables, m_pageOverrides, m_pageMcp, m_pageDiag })
             dark::theme_children(page, m_dark);
         RedrawWindow(m_wnd, nullptr, nullptr, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN | RDW_FRAME);
     }
@@ -146,7 +147,7 @@ private:
             TCITEMW ti = {}; ti.mask = TCIF_TEXT; ti.pszText = (LPWSTR)name.c_str();
             TabCtrl_InsertItem(m_tab, TabCtrl_GetItemCount(m_tab), &ti);
         }
-        for (HWND* p : { &m_pageGeneral, &m_pageScript, &m_pageVariables, &m_pageOverrides, &m_pageDiag })
+        for (HWND* p : { &m_pageGeneral, &m_pageScript, &m_pageVariables, &m_pageOverrides, &m_pageMcp, &m_pageDiag })
             *p = CreateWindowExW(0, kPageClass, L"", WS_CHILD | WS_CLIPSIBLINGS, 0, 0, 0, 0, wnd, nullptr, core_api::get_my_instance(), this);
         SetWindowPos(m_tab, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
 
@@ -202,6 +203,26 @@ private:
         m_accentPickBtn = child(p, L"BUTTON", w(prefs_text::kPickColour).c_str(), WS_TABSTOP, kIdAccentPickBtn);
         m_accentClearBtn = child(p, L"BUTTON", w(prefs_text::kClearOverrides).c_str(), WS_TABSTOP, kIdAccentClearBtn);
 
+        p = m_pageMcp;
+        m_mcpEnabled = child(p, L"BUTTON", w(prefs_text::kMcpEnabled).c_str(), WS_TABSTOP | BS_AUTOCHECKBOX, kIdMcpEnabled);
+        m_mcpNote = child(p, L"STATIC", w(prefs_text::kMcpNote).c_str(), SS_NOPREFIX);
+        m_mcpStatusLabel = child(p, L"STATIC", w(prefs_text::kMcpStatus).c_str(), SS_NOPREFIX);
+        m_mcpStatus = child(p, L"STATIC", L"", SS_NOPREFIX | SS_ENDELLIPSIS);
+        m_mcpTokenLabel = child(p, L"STATIC", w(prefs_text::kMcpToken).c_str(), SS_NOPREFIX);
+        m_mcpToken = child(p, L"EDIT", L"", ES_READONLY | ES_AUTOHSCROLL, 0, WS_EX_CLIENTEDGE);
+        SendMessageW(m_mcpToken, WM_SETFONT, (WPARAM)m_monoFont, TRUE);
+        m_mcpEye = child(p, L"BUTTON", L"", WS_TABSTOP, kIdMcpEye);
+        m_iconFont = CreateFontW(-16, 0, 0, 0, FW_NORMAL, 0, 0, 0, DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, DEFAULT_PITCH, L"Segoe MDL2 Assets");
+        SendMessageW(m_mcpEye, WM_SETFONT, (WPARAM)m_iconFont, TRUE);
+        m_mcpNewToken = child(p, L"BUTTON", w(N_("New token")).c_str(), WS_TABSTOP, kIdMcpNewToken);
+        m_mcpClientLabel = child(p, L"STATIC", w(prefs_text::kMcpClient).c_str(), SS_NOPREFIX);
+        m_mcpClient = child(p, L"COMBOBOX", L"", WS_TABSTOP | CBS_DROPDOWNLIST | WS_VSCROLL, kIdMcpClient, WS_EX_CLIENTEDGE);
+        m_mcpCopy = child(p, L"BUTTON", w(prefs_text::kMcpCopy).c_str(), WS_TABSTOP, kIdMcpCopy);
+        m_mcpPreview = child(p, L"EDIT", L"", ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL | WS_VSCROLL, 0, WS_EX_CLIENTEDGE);
+        SendMessageW(m_mcpPreview, WM_SETFONT, (WPARAM)m_monoFont, TRUE);
+        m_mcpMessage = child(p, L"STATIC", L"", SS_NOPREFIX);
+        m_tooltip = CreateWindowExW(0, TOOLTIPS_CLASSW, nullptr, WS_POPUP | TTS_ALWAYSTIP, 0, 0, 0, 0, wnd, nullptr, core_api::get_my_instance(), nullptr);
+
         p = m_pageDiag;
         m_diagNote = child(p, L"STATIC", w(prefs_text::kDiagNote).c_str(), SS_NOPREFIX);
         m_verboseCheck = child(p, L"BUTTON", w(prefs_text::kVerbose).c_str(), WS_TABSTOP | BS_AUTOCHECKBOX, kIdVerbose);
@@ -230,6 +251,36 @@ private:
         set_text(m_logPathLabel, std::string(tr(prefs_text::kLogFile)) + " " + (log.empty() ? tr(prefs_text::kNoLog) : log));
         refresh_vars_list();
         refresh_overrides_ui();
+        refresh_mcp();
+        m_updating = was;
+    }
+
+    static std::wstring crlf(const std::string& s) {
+        std::string out;
+        for (char c : s) {
+            if (c == '\n') out += '\r';
+            out += c;
+        }
+        return to_wide(out);
+    }
+
+    void refresh_mcp() {
+        const bool was = m_updating;
+        m_updating = true;
+        SendMessageW(m_mcpEnabled, BM_SETCHECK, m_model.pending().mcpEnabled ? BST_CHECKED : BST_UNCHECKED, 0);
+        set_text(m_mcpStatus, m_model.mcp_status());
+        set_text(m_mcpToken, m_model.mcp_token(m_reveal));
+        SetWindowTextW(m_mcpEye, m_reveal ? L"\xED1A" : L"\xE890");
+        TOOLINFOW ti = { sizeof(ti) };
+        ti.uFlags = TTF_IDISHWND | TTF_SUBCLASS;
+        ti.hwnd = m_pageMcp;
+        ti.uId = (UINT_PTR)m_mcpEye;
+        const std::wstring tip = w(m_reveal ? prefs_text::kMcpHideToken : prefs_text::kMcpShowToken);
+        ti.lpszText = (LPWSTR)tip.c_str();
+        SendMessageW(m_tooltip, TTM_DELTOOLW, 0, (LPARAM)&ti);
+        SendMessageW(m_tooltip, TTM_ADDTOOLW, 0, (LPARAM)&ti);
+        fill_combo(m_mcpClient, m_model.mcp_client_labels(), m_model.mcp_client());
+        SetWindowTextW(m_mcpPreview, crlf(m_model.mcp_command(m_reveal)).c_str());
         m_updating = was;
     }
 
@@ -413,13 +464,38 @@ private:
             MoveWindow(m_credit[i], 8, rc.bottom + 4 + i * lineH, std::max(0, (int)rc.right - 16), lineH, TRUE);
         MoveWindow(m_tab, 0, 0, rc.right, rc.bottom, TRUE);
         RECT disp = rc; TabCtrl_AdjustRect(m_tab, FALSE, &disp);
-        for (HWND page : { m_pageGeneral, m_pageScript, m_pageVariables, m_pageOverrides, m_pageDiag })
+        for (HWND page : { m_pageGeneral, m_pageScript, m_pageVariables, m_pageOverrides, m_pageMcp, m_pageDiag })
             MoveWindow(page, disp.left, disp.top, disp.right - disp.left, disp.bottom - disp.top, TRUE);
         layout_general();
         layout_script();
         layout_variables();
         layout_overrides();
+        layout_mcp();
         layout_diagnostics();
+    }
+
+    void layout_mcp() {
+        RECT rc; GetClientRect(m_pageMcp, &rc);
+        const int pad = 8, rowH = 20, editH = 24, btnH = 26, width = std::max(0, (int)rc.right - pad * 2);
+        int y = pad;
+        MoveWindow(m_mcpEnabled, pad, y, width, rowH, TRUE); y += rowH + 2;
+        const int noteW = std::max(0, width - 18), noteH = text_height(m_mcpNote, noteW);
+        MoveWindow(m_mcpNote, pad + 18, y, noteW, noteH, TRUE); y += noteH + 12;
+        const int labelW = 70, fieldX = pad + labelW + 4, fieldW = std::max(0, width - labelW - 4);
+        MoveWindow(m_mcpStatusLabel, pad, y + 2, labelW, rowH, TRUE);
+        MoveWindow(m_mcpStatus, fieldX, y + 2, fieldW, rowH, TRUE); y += rowH + 8;
+        MoveWindow(m_mcpTokenLabel, pad, y + 4, labelW, rowH, TRUE);
+        const int tokenW = std::max(0, std::min(330, fieldW - 34 - 8 - 120 - 8));
+        MoveWindow(m_mcpToken, fieldX, y, tokenW, editH, TRUE);
+        MoveWindow(m_mcpEye, fieldX + tokenW + 6, y - 1, 34, btnH, TRUE);
+        MoveWindow(m_mcpNewToken, fieldX + tokenW + 46, y - 1, 120, btnH, TRUE); y += btnH + 8;
+        MoveWindow(m_mcpClientLabel, pad, y + 4, labelW, rowH, TRUE);
+        const int clientW = std::max(0, std::min(360, fieldW - 150 - 8));
+        MoveWindow(m_mcpClient, fieldX, y, clientW, 300, TRUE);
+        MoveWindow(m_mcpCopy, fieldX + clientW + 8, y - 1, 150, btnH, TRUE); y += btnH + 8;
+        const int previewH = std::max(60, std::min(140, (int)rc.bottom - y - pad - rowH - 8));
+        MoveWindow(m_mcpPreview, pad, y, width, previewH, TRUE); y += previewH + 6;
+        MoveWindow(m_mcpMessage, pad, y, width, rowH, TRUE);
     }
     void layout_general() {
         RECT rc; GetClientRect(m_pageGeneral, &rc);
@@ -527,6 +603,24 @@ private:
             if (code == BN_CLICKED) { m_model.set_verbose(SendMessageW(m_verboseCheck, BM_GETCHECK, 0, 0) == BST_CHECKED); changed(); }
             break;
         case kIdCopyDiag: if (code == BN_CLICKED) copy_diagnostics(); break;
+        case kIdMcpEnabled:
+            if (code == BN_CLICKED) { m_model.set_mcp_enabled(SendMessageW(m_mcpEnabled, BM_GETCHECK, 0, 0) == BST_CHECKED); changed(); }
+            break;
+        case kIdMcpEye: if (code == BN_CLICKED) { m_reveal = !m_reveal; refresh_mcp(); } break;
+        case kIdMcpNewToken: if (code == BN_CLICKED) { m_model.mcp_new_token(); set_text(m_mcpMessage, ""); refresh_mcp(); } break;
+        case kIdMcpClient:
+            if (code == CBN_SELCHANGE) {
+                m_model.set_mcp_client((int)SendMessageW(m_mcpClient, CB_GETCURSEL, 0, 0));
+                set_text(m_mcpMessage, "");
+                refresh_mcp();
+            }
+            break;
+        case kIdMcpCopy:
+            if (code == BN_CLICKED) {
+                const bool ok = ui::copy_to_clipboard(m_model.mcp_command(true));
+                set_text(m_mcpMessage, tr(!ok ? prefs_text::kCopyFailed : m_model.pending().mcpEnabled ? prefs_text::kMcpCopied : prefs_text::kMcpOff));
+            }
+            break;
         case kIdOpenLog: if (code == BN_CLICKED) open_log_folder(); break;
         case kIdReportIssue: if (code == BN_CLICKED) ui::open_url(new_issue_url()); break;
         case kIdWizard:
@@ -576,8 +670,8 @@ private:
             auto nm = reinterpret_cast<NMHDR*>(lp);
             if (nm->idFrom == kIdTab && nm->code == TCN_SELCHANGE) {
                 int sel = TabCtrl_GetCurSel(self->m_tab);
-                HWND pages[5] = { self->m_pageGeneral, self->m_pageScript, self->m_pageVariables, self->m_pageOverrides, self->m_pageDiag };
-                for (int i = 0; i < 5; ++i) ShowWindow(pages[i], i == sel ? SW_SHOW : SW_HIDE);
+                HWND pages[6] = { self->m_pageGeneral, self->m_pageScript, self->m_pageVariables, self->m_pageOverrides, self->m_pageMcp, self->m_pageDiag };
+                for (int i = 0; i < 6; ++i) ShowWindow(pages[i], i == sel ? SW_SHOW : SW_HIDE);
                 return 0;
             }
             if (nm->idFrom == kIdVarsList && nm->code == NM_DBLCLK) {
@@ -607,7 +701,10 @@ private:
             if (self && isRoot) {
                 if (self->m_font) DeleteObject(self->m_font);
                 if (self->m_monoFont) DeleteObject(self->m_monoFont);
-                self->m_font = self->m_monoFont = nullptr;
+                if (self->m_iconFont) DeleteObject(self->m_iconFont);
+                if (self->m_tooltip) DestroyWindow(self->m_tooltip);
+                self->m_font = self->m_monoFont = self->m_iconFont = nullptr;
+                self->m_tooltip = nullptr;
             }
             return 0;
         }
@@ -622,7 +719,11 @@ private:
     HWND m_wnd = nullptr, m_tab = nullptr;
     HWND m_credit[2] = {};
     HWND m_pageGeneral = nullptr, m_pageScript = nullptr, m_pageVariables = nullptr, m_pageOverrides = nullptr,
-         m_pageDiag = nullptr;
+         m_pageMcp = nullptr, m_pageDiag = nullptr;
+    HWND m_mcpEnabled = nullptr, m_mcpNote = nullptr, m_mcpStatusLabel = nullptr, m_mcpStatus = nullptr, m_mcpTokenLabel = nullptr,
+         m_mcpToken = nullptr, m_mcpEye = nullptr, m_mcpNewToken = nullptr, m_mcpClientLabel = nullptr, m_mcpClient = nullptr,
+         m_mcpCopy = nullptr, m_mcpPreview = nullptr, m_mcpMessage = nullptr, m_tooltip = nullptr;
+    bool m_reveal = false;
     HWND m_rootLabel = nullptr, m_rootEdit = nullptr, m_rootBrowseBtn = nullptr,
          m_skinLabel = nullptr, m_skinCombo = nullptr, m_skinWarning = nullptr,
          m_mainLabel = nullptr, m_mainCombo = nullptr,
@@ -638,7 +739,7 @@ private:
     HWND m_diagNote = nullptr, m_verboseCheck = nullptr, m_verboseNote = nullptr, m_copyDiagBtn = nullptr,
          m_openLogBtn = nullptr, m_reportBtn = nullptr, m_diagStatus = nullptr, m_logPathLabel = nullptr;
 
-    HFONT m_font = nullptr, m_monoFont = nullptr;
+    HFONT m_font = nullptr, m_monoFont = nullptr, m_iconFont = nullptr;
     const preferences_page_callback::ptr m_callback;
 };
 

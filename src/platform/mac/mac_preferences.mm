@@ -73,6 +73,14 @@ NSStackView* column(NSArray<NSView*>* views) {
     NSTextField* _fontFace;
     NSTextField* _fontSize;
     NSColorWell* _accentWell;
+    NSButton* _mcpEnabled;
+    NSTextField* _mcpStatus;
+    NSTextField* _mcpToken;
+    NSButton* _mcpEye;
+    NSPopUpButton* _mcpClient;
+    NSTextView* _mcpPreview;
+    NSTextField* _mcpMessage;
+    BOOL _mcpReveal;
     NSButton* _verboseCheck;
     NSTextField* _diagStatus;
     NSTextField* _logPath;
@@ -85,7 +93,7 @@ NSStackView* column(NSArray<NSView*>* views) {
     NSTabView* tabs = [[NSTabView alloc] initWithFrame:NSMakeRect(0, 0, 640, 440)];
     for (NSArray* t in @[ @[ ns(text::kTabs[0]), [self generalTab] ], @[ ns(text::kTabs[1]), [self scriptTab] ],
                           @[ ns(text::kTabs[2]), [self variablesTab] ], @[ ns(text::kTabs[3]), [self overridesTab] ],
-                          @[ ns(text::kTabs[4]), [self diagnosticsTab] ] ]) {
+                          @[ ns(text::kTabs[4]), [self mcpTab] ], @[ ns(text::kTabs[5]), [self diagnosticsTab] ] ]) {
         NSTabViewItem* item = [[NSTabViewItem alloc] initWithIdentifier:t[0]];
         item.label = t[0];
         item.view = t[1];
@@ -103,9 +111,9 @@ NSStackView* column(NSArray<NSView*>* views) {
         [root addSubview:v];
     }
     [NSLayoutConstraint activateConstraints:@[
-        [tabs.topAnchor constraintEqualToAnchor:root.topAnchor],
-        [tabs.leadingAnchor constraintEqualToAnchor:root.leadingAnchor],
-        [tabs.trailingAnchor constraintEqualToAnchor:root.trailingAnchor],
+        [tabs.topAnchor constraintEqualToAnchor:root.topAnchor constant:14],
+        [tabs.leadingAnchor constraintEqualToAnchor:root.leadingAnchor constant:12],
+        [tabs.trailingAnchor constraintEqualToAnchor:root.trailingAnchor constant:-12],
         [credit.topAnchor constraintEqualToAnchor:tabs.bottomAnchor constant:6],
         [credit.leadingAnchor constraintEqualToAnchor:root.leadingAnchor constant:16],
         [credit.bottomAnchor constraintEqualToAnchor:root.bottomAnchor constant:-8],
@@ -244,6 +252,67 @@ NSStackView* column(NSArray<NSView*>* views) {
     return column(@[ note(ns(text::kOverridesNote)), grid, clear ]);
 }
 
+- (NSView*)mcpTab {
+    _mcpEnabled = [NSButton checkboxWithTitle:ns(text::kMcpEnabled) target:self action:@selector(mcpChanged:)];
+    _mcpStatus = [NSTextField labelWithString:@""];
+    _mcpStatus.selectable = YES;
+    _mcpToken = [NSTextField labelWithString:@""];
+    _mcpToken.font = [NSFont monospacedSystemFontOfSize:12 weight:NSFontWeightRegular];
+    _mcpToken.selectable = YES;
+    _mcpEye = [NSButton buttonWithImage:[NSImage imageWithSystemSymbolName:@"eye" accessibilityDescription:ns(text::kMcpShowToken)]
+                                 target:self
+                                 action:@selector(toggleToken:)];
+    NSButton* newToken = [NSButton buttonWithTitle:ns(pui::N_("New token")) target:self action:@selector(newToken:)];
+    _mcpClient = [[NSPopUpButton alloc] initWithFrame:NSZeroRect pullsDown:NO];
+    _mcpClient.target = self;
+    _mcpClient.action = @selector(clientChanged:);
+    NSButton* copy = [NSButton buttonWithTitle:ns(text::kMcpCopy) target:self action:@selector(copyCommand:)];
+    NSScrollView* scroll = [NSTextView scrollableTextView];
+    _mcpPreview = (NSTextView*)scroll.documentView;
+    _mcpPreview.font = [NSFont monospacedSystemFontOfSize:11 weight:NSFontWeightRegular];
+    _mcpPreview.editable = NO;
+    _mcpPreview.richText = NO;
+    [scroll.heightAnchor constraintGreaterThanOrEqualToConstant:96].active = YES;
+    [scroll setContentHuggingPriority:NSLayoutPriorityDefaultLow forOrientation:NSLayoutConstraintOrientationVertical];
+    [scroll.widthAnchor constraintGreaterThanOrEqualToConstant:580].active = YES;
+    _mcpMessage = note(@"");
+    NSGridView* grid = [NSGridView gridViewWithViews:@[
+        @[ label(ns(text::kMcpStatus)), _mcpStatus ],
+        @[ label(ns(text::kMcpToken)), [NSStackView stackViewWithViews:@[ _mcpToken, _mcpEye, newToken ]] ],
+        @[ label(ns(text::kMcpClient)), [NSStackView stackViewWithViews:@[ _mcpClient, copy ]] ],
+    ]];
+    grid.rowSpacing = 8;
+    grid.columnSpacing = 8;
+    [grid columnAtIndex:0].xPlacement = NSGridCellPlacementTrailing;
+    for (NSInteger r = 0; r < grid.numberOfRows; ++r) [grid rowAtIndex:r].yPlacement = NSGridCellPlacementCenter;
+    [grid setContentHuggingPriority:NSLayoutPriorityRequired forOrientation:NSLayoutConstraintOrientationVertical];
+    return column(@[ _mcpEnabled, note(ns(text::kMcpNote)), grid, scroll, _mcpMessage ]);
+}
+
+- (void)refreshMcp {
+    _mcpEnabled.state = _model->pending().mcpEnabled ? NSControlStateValueOn : NSControlStateValueOff;
+    _mcpStatus.stringValue = ns(_model->mcp_status());
+    _mcpToken.stringValue = ns(_model->mcp_token(_mcpReveal));
+    const char* tip = _mcpReveal ? text::kMcpHideToken : text::kMcpShowToken;
+    _mcpEye.image = [NSImage imageWithSystemSymbolName:_mcpReveal ? @"eye.slash" : @"eye" accessibilityDescription:ns(tip)];
+    _mcpEye.toolTip = ns(tip);
+    fill_popup(_mcpClient, _model->mcp_client_labels(), _model->mcp_client());
+    _mcpPreview.string = ns(_model->mcp_command(_mcpReveal));
+}
+
+- (void)mcpChanged:(id)sender { _model->set_mcp_enabled(_mcpEnabled.state == NSControlStateValueOn); [self commit]; }
+- (void)toggleToken:(id)sender { _mcpReveal = !_mcpReveal; [self refreshMcp]; }
+- (void)newToken:(id)sender { _model->mcp_new_token(); _mcpMessage.stringValue = @""; [self refreshMcp]; }
+- (void)clientChanged:(id)sender {
+    _model->set_mcp_client((int)_mcpClient.indexOfSelectedItem);
+    _mcpMessage.stringValue = @"";
+    [self refreshMcp];
+}
+- (void)copyCommand:(id)sender {
+    const bool ok = pui::ui::copy_to_clipboard(_model->mcp_command(true));
+    _mcpMessage.stringValue = ns(!ok ? text::kCopyFailed : _model->pending().mcpEnabled ? text::kMcpCopied : text::kMcpOff);
+}
+
 - (NSView*)diagnosticsTab {
     _verboseCheck = [NSButton checkboxWithTitle:ns(text::kVerbose) target:self action:@selector(verboseChanged:)];
     NSButton* copy = [NSButton buttonWithTitle:ns(text::kCopyDiagnostics) target:self action:@selector(copyDiagnostics:)];
@@ -282,6 +351,7 @@ NSStackView* column(NSArray<NSView*>* views) {
 
     _vars = _model->variables();
     [_varsTable reloadData];
+    [self refreshMcp];
 
     _fontFace.stringValue = ns(_model->font_face());
     _fontSize.stringValue = ns(_model->font_size());

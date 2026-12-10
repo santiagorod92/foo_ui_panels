@@ -2,6 +2,7 @@
 #include "fs_util.h"
 #include "script_util.h"
 #include "skin_config.h"
+#include "../mcp/mcp.h"
 #include <algorithm>
 #include <set>
 
@@ -33,6 +34,7 @@ void PrefsModel::reset() {
     m_now.zoom = 0;
     m_now.onTop = false;
     m_now.verbose = false;
+    m_now.mcpEnabled = false;
     m_now.language.clear();
     clear_overrides();
     refresh_skins();
@@ -270,6 +272,29 @@ void PrefsModel::rescan_variables() {
         if (it->path().extension() == ".txt") all += read_file(fs_utf8(it->path()));
     for (const std::string& name : scan_pvar_names(all))
         if (!is_reserved(name) && !m_now.pvars.count(name)) m_now.pvars[name] = "";
+}
+
+std::string PrefsModel::mcp_token(bool reveal) const {
+    const std::string token = m_b.mcp_token();
+    return reveal ? token : mcp::mask_token(token, token);
+}
+
+std::vector<std::string> PrefsModel::mcp_client_labels() const {
+    std::vector<std::string> out;
+    for (const auto& c : mcp::client_setups("foo_ui_panels", m_b.mcp_url(), m_b.mcp_token())) out.push_back(c.name);
+    return out;
+}
+
+void PrefsModel::set_mcp_client(int i) {
+    if (i >= 0 && (std::size_t)i < mcp_client_labels().size()) m_client = i;
+}
+
+std::string PrefsModel::mcp_command(bool reveal) const {
+    const std::string token = m_b.mcp_token();
+    const auto clients = mcp::client_setups("foo_ui_panels", m_b.mcp_url(), token);
+    if (m_client < 0 || (std::size_t)m_client >= clients.size()) return {};
+    const std::string& text = clients[(std::size_t)m_client].text;
+    return reveal ? text : mcp::mask_token(text, token);
 }
 
 }

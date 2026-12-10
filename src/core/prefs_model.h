@@ -15,10 +15,11 @@ struct PrefsSettings {
     int zoom = 0;
     bool onTop = false;
     bool verbose = false;
+    bool mcpEnabled = false;
     std::string language;
     PvarMap pvars;
     bool operator==(const PrefsSettings& o) const {
-        return root == o.root && active == o.active && main == o.main && zoom == o.zoom && onTop == o.onTop && verbose == o.verbose && language == o.language &&
+        return root == o.root && active == o.active && main == o.main && zoom == o.zoom && onTop == o.onTop && verbose == o.verbose && mcpEnabled == o.mcpEnabled && language == o.language &&
                serialize_pvars(pvars) == serialize_pvars(o.pvars);
     }
 };
@@ -32,10 +33,14 @@ struct PrefsBackend {
     virtual std::string cached_preview(const std::string& skinDir) { (void)skinDir; return {}; }
     virtual std::string diagnostics() { return {}; }
     virtual std::string log_path() { return {}; }
+    virtual std::string mcp_status() { return {}; }
+    virtual std::string mcp_url() { return {}; }
+    virtual std::string mcp_token() { return {}; }
+    virtual void mcp_new_token() {}
 };
 
 namespace prefs_text {
-inline constexpr const char* kTabs[] = { N_("General"), N_("Script"), N_("Variables"), N_("Overrides"), N_("Diagnostics") };
+inline constexpr const char* kTabs[] = { N_("General"), N_("Script"), N_("Variables"), N_("Overrides"), N_("MCP"), N_("Diagnostics") };
 inline constexpr const char* kRoot = N_("Skins root folder:");
 inline constexpr const char* kChooseFolder = N_("Choose a skin folder, or a folder with one skin per subfolder");
 inline constexpr const char* kSkin = N_("Active skin:");
@@ -64,6 +69,18 @@ inline constexpr const char* kFontFace = N_("Font face:");
 inline constexpr const char* kFontSize = N_("Size:");
 inline constexpr const char* kAccent = N_("Accent colour:");
 inline constexpr const char* kClearOverrides = N_("Clear overrides");
+inline constexpr const char* kMcpEnabled = N_("MCP server for AI assistants");
+inline constexpr const char* kMcpNote = N_("Serves the Model Context Protocol on this computer (127.0.0.1) so AI assistants (Claude, Codex, Gemini, Cursor...) "
+                                           "can read and edit the skin, see the window and run its actions. Every request needs the token.");
+inline constexpr const char* kMcpStatus = N_("Status:");
+inline constexpr const char* kMcpToken = N_("Token:");
+inline constexpr const char* kMcpShowToken = N_("Show the token");
+inline constexpr const char* kMcpHideToken = N_("Hide the token");
+inline constexpr const char* kMcpNewToken = N_("New token");
+inline constexpr const char* kMcpClient = N_("Client:");
+inline constexpr const char* kMcpCopy = N_("Copy command");
+inline constexpr const char* kMcpCopied = N_("Copied to the clipboard, with the token.");
+inline constexpr const char* kMcpOff = N_("The server is off: the command works once it's on.");
 inline constexpr const char* kDiagNote = N_("Found a bug? Turn on verbose logging, make the problem happen again, then "
                                          "copy the diagnostics and paste them into a new GitHub issue. Paths have your "
                                          "user name replaced; nothing is sent anywhere by itself.");
@@ -137,6 +154,15 @@ public:
     void set_zoom_index(int i);
     void set_on_top(bool on) { m_now.onTop = on; }
     void set_verbose(bool on) { m_now.verbose = on; }
+    void set_mcp_enabled(bool on) { m_now.mcpEnabled = on; }
+
+    std::string mcp_status() const { return m_b.mcp_status(); }
+    std::string mcp_token(bool reveal) const;
+    void mcp_new_token() { m_b.mcp_new_token(); }
+    std::vector<std::string> mcp_client_labels() const;
+    int mcp_client() const { return m_client; }
+    void set_mcp_client(int i);
+    std::string mcp_command(bool reveal) const;
 
     static std::vector<std::string> language_labels();
     int language_index() const;
@@ -167,6 +193,7 @@ private:
     PrefsSettings m_now, m_applied;
     std::vector<std::string> m_skins;
     std::string m_script, m_appliedScript, m_scriptPath;
+    int m_client = 0;
 };
 
 }

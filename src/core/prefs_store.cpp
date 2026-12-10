@@ -5,6 +5,7 @@
 #include "ui_settings.h"
 #include "diagnostics.h"
 #include "log.h"
+#include "mcp_server.h"
 #include "fs_util.h"
 #include <functional>
 
@@ -33,6 +34,7 @@ public:
         s.zoom = zoom_setting();
         s.onTop = always_on_top();
         s.verbose = verbose_logging();
+        s.mcpEnabled = mcp_enabled();
         s.language = ui_language();
         s.pvars = load_all_pvars();
         return s;
@@ -54,6 +56,7 @@ public:
         set_zoom_setting(now.zoom);
         set_always_on_top(now.onTop);
         set_verbose_logging(now.verbose);
+        if (now.mcpEnabled != before.mcpEnabled) set_mcp_enabled(now.mcpEnabled);
         set_ui_language(now.language);
         if (skinChanged) log::info("prefs", "skin changed to " + (now.active.empty() ? now.root : now.root + "/" + now.active));
         if (skinChanged) SkinEngine::reload_all();
@@ -66,6 +69,14 @@ public:
     }
     std::string diagnostics() override { return collect_diagnostics(); }
     std::string log_path() override { return log::Logger::get().path(); }
+    std::string mcp_status() override {
+        if (!mcp_enabled()) return tr("The MCP server is off.");
+        if (!mcp_listening()) return tr("The MCP server couldn't start; see the log.");
+        return trf("The MCP server is listening on {0}.", { mcp_url() });
+    }
+    std::string mcp_url() override { return pui::mcp_url(); }
+    std::string mcp_token() override { return pui::mcp_token(); }
+    void mcp_new_token() override { pui::mcp_new_token(); }
     std::string cached_preview(const std::string& skinDir) override {
         const std::string p = skin_preview_cache_path(skinDir);
         std::error_code ec;

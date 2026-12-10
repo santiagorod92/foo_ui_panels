@@ -423,12 +423,17 @@ and macOS, nothing else to install. [JS Panel](https://github.com/santiagorod92/
 own server for the JavaScript inside a skin's JS Panels; with both connected, the assistant can work
 on a whole theme like Eole.
 
-1. **View › Panels UI › MCP server › Enabled.** The server listens on `http://127.0.0.1:41760/mcp`
-   (the next free port up to 41769 if that one is taken), only on this computer.
-2. **View › Panels UI › MCP server › Copy client setup** copies the URL, the token and ready-made
-   configuration for Claude Code (`claude mcp add --transport http foo_ui_panels … --header
-   "Authorization: Bearer <token>"`), Cursor / VS Code / Windsurf (`url` + `Authorization` header) and
-   Claude Desktop (through [`mcp-remote`](https://www.npmjs.com/package/mcp-remote), needs Node.js).
+1. **Preferences › Display › Panels UI (reborn) › MCP** (or *View › Panels UI › MCP server › Enabled*):
+   turn on *MCP server for AI assistants*. The server listens on `http://127.0.0.1:41760/mcp` (the
+   next free port up to 41769 if that one is taken), only on this computer.
+2. In the same tab, pick your client and press **Copy command**: it copies the whole command or
+   configuration, token included, for **Claude Code** (`claude mcp add --transport http foo_ui_panels …
+   --header "Authorization: Bearer <token>"`), **Codex** (a `[mcp_servers.foo_ui_panels]` block for
+   `~/.codex/config.toml`), **Gemini CLI** (`gemini mcp add --transport http …`), **Cursor**
+   (`~/.cursor/mcp.json`), **VS Code** (`mcp.json`) and **Claude Desktop** (through
+   [`mcp-remote`](https://www.npmjs.com/package/mcp-remote), needs Node.js). The token is shown masked
+   until you press the eye button, and the preview under the list masks it too; **New token** replaces
+   it. *View › Panels UI › MCP server › Copy client setup* still copies all of them at once.
 3. Ask, for example: *"Move the cover to the right, make the title bigger and add a button that
    toggles the playlist."*
 
