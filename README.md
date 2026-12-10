@@ -199,6 +199,9 @@ what the import converts is in [Importing a Columns UI layout](#importing-a-colu
 
 ### Skin configuration
 
+New to skins? [Customizing Panels UI skins](docs/customizing-skins.md) walks through the basic
+lines and a complete example skin, explained line by line.
+
 The component is skin-agnostic: everything a particular skin needs beyond its scripts lives in
 an optional `foo_ui_panels.ini` in the skin folder (`key = value` lines, `#` comments). Without
 it, a skin gets neutral defaults. Edits are picked up live, like script edits.
