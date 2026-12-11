@@ -36,6 +36,7 @@ public:
 
     size_t group_at(int y) const;
     int  item_at(int y) const;
+    int  header_first_item_at(int y) const;
     int  item_top(int idx) const;
     bool is_group_first(int idx) const;
     int  drop_index_at(int y) const;
@@ -59,10 +60,20 @@ struct ColumnRef {
     ColumnRef(PlaylistColumn k = PlaylistColumn::None, int i = -1) : kind(k), custom(i) {}
     bool operator==(const ColumnRef&) const = default;
 };
-struct CustomColumn { std::string label, format; int width = 60; bool right = false; };
+struct CustomColumn { std::string label, format; int width = 60; bool right = false; bool shown = true; std::string sort; };
+struct ProviderColumn { std::string id, label, format, sort; bool right = false; };
+std::vector<CustomColumn> default_ui_columns(const std::string& config, const std::vector<ProviderColumn>& available, size_t* unresolved = nullptr);
 bool parse_custom_column(const std::string& spec, CustomColumn& out);
 struct HeaderColumn { ColumnRef col; int x = 0, w = 0; std::string label; };
 std::vector<HeaderColumn> playlist_header_columns(int view_w, bool stars, const std::vector<CustomColumn>& custom = {});
+std::vector<HeaderColumn> table_columns(int view_w, const std::vector<CustomColumn>& cols);
+std::vector<CustomColumn> columns_for_order(const std::vector<CustomColumn>& catalog, const std::string& order);
+std::string toggle_column_order(const std::vector<CustomColumn>& catalog, const std::string& order, const std::string& label);
+std::string move_column_order(const std::vector<CustomColumn>& catalog, const std::string& order, int from, int slot);
+int column_drop_slot(const std::vector<HeaderColumn>& cols, int x);
+std::vector<CustomColumn> apply_column_widths(std::vector<CustomColumn> cols, const std::string& widths);
+std::string set_column_width(const std::string& widths, const std::string& label, int width);
+int column_resize_handle(const std::vector<HeaderColumn>& cols, int x, int grab = 4);
 ColumnRef header_column_at(const std::vector<HeaderColumn>& cols, int x);
 const char* playlist_sort_format(PlaylistColumn c);
 struct SortState { ColumnRef col; bool desc = false; };

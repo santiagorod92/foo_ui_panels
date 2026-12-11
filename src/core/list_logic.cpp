@@ -138,6 +138,12 @@ int GroupedRows::item_at(int y) const {
     return i < group_size(g) ? (int)(m_start[g] + i) : -1;
 }
 
+int GroupedRows::header_first_item_at(int y) const {
+    if (m_start.empty() || y < 0 || y >= content_height()) return -1;
+    const size_t g = group_at(y);
+    return y - group_top(g) < m_header ? (int)m_start[g] : -1;
+}
+
 int GroupedRows::item_top(int idx) const {
     if (idx < 0 || (size_t)idx >= m_count) return -1;
     return (int)(group_of(idx) + 1) * m_header + idx * m_row;
@@ -191,7 +197,10 @@ bool parse_custom_column(const std::string& spec, CustomColumn& out) {
         c.right = parts.back() == "right";
         parts.pop_back();
     }
-    if (parts.size() > 1 && !parts.back().empty() &&
+    if (parts.size() > 1 && parts.back() == "*") {
+        c.width = 0;
+        parts.pop_back();
+    } else if (parts.size() > 1 && !parts.back().empty() &&
         parts.back().find_first_not_of("0123456789") == std::string::npos) {
         c.width = std::clamp(std::atoi(parts.back().c_str()), 16, 400);
         parts.pop_back();
@@ -219,6 +228,164 @@ std::vector<HeaderColumn> playlist_header_columns(int view_w, bool stars, const 
     if (stars) v.push_back({ PlaylistColumn::Rating, ratingX, lengthX - ratingX, tr("Rating") });
     v.push_back({ PlaylistColumn::Length, lengthX, std::max(0, view_w - lengthX), tr("Length") });
     return v;
+}
+
+std::vector<HeaderColumn> table_columns(int view_w, const std::vector<CustomColumn>& cols) {
+    int fixed = 0;
+    bool flex = false;
+    for (const auto& c : cols) { if (c.width > 0) fixed += c.width; else flex = true; }
+    const int flexW = flex ? std::max(60, view_w - fixed) : 0;
+    std::vector<HeaderColumn> v;
+    int x = 0;
+    for (size_t i = 0; i < cols.size() && x < view_w; ++i) {
+        const int w = std::min(cols[i].width > 0 ? cols[i].width : flexW, view_w - x);
+        v.push_back({ { PlaylistColumn::Custom, (int)i }, x, w, cols[i].label });
+        x += w;
+    }
+    return v;
+}
+
+namespace {
+
+std::vector<std::string> visible_labels(const std::vector<CustomColumn>& catalog, const std::string& order) {
+    std::vector<std::string> v;
+    auto known = [&](const std::string& l) {
+        return std::any_of(catalog.begin(), catalog.end(), [&](const CustomColumn& c) { return c.label == l; });
+    };
+    auto have = [&](const std::string& l) { return std::find(v.begin(), v.end(), l) != v.end(); };
+    size_t i = 0;
+    while (i <= order.size() && !order.empty()) {
+        size_t e = order.find('\n', i);
+        if (e == std::string::npos) e = order.size();
+        const std::string l = order.substr(i, e - i);
+        if (!l.empty() && known(l) && !have(l)) v.push_back(l);
+        i = e + 1;
+    }
+    if (v.empty())
+        for (const auto& c : catalog)
+            if (c.shown && !have(c.label)) v.push_back(c.label);
+    return v;
+}
+
+std::string join_labels(const std::vector<std::string>& v) {
+    std::string s;
+    for (size_t i = 0; i < v.size(); ++i) { if (i) s += '\n'; s += v[i]; }
+    return s;
+}
+
+}
+
+std::vector<CustomColumn> default_ui_columns(const std::string& config, const std::vector<ProviderColumn>& available, size_t* unresolved) {
+    auto upper = [](std::string s) { for (auto& ch : s) ch = (char)std::toupper((unsigned char)ch); return s; };
+    std::vector<CustomColumn> out;
+    std::vector<bool> used(available.size(), false);
+    auto has_label = [&out](const std::string& l) {
+        return std::any_of(out.begin(), out.end(), [&](const CustomColumn& c) { return c.label == l; });
+    };
+    auto make = [](const ProviderColumn& p, int width, bool shown) {
+        CustomColumn c;
+        c.label = p.label; c.format = p.format; c.sort = p.sort; c.right = p.right; c.width = width; c.shown = shown;
+        return c;
+    };
+    size_t i = 0;
+    while (i < config.size()) {
+        size_t e = config.find('\n', i);
+        if (e == std::string::npos) e = config.size();
+        const std::string line = config.substr(i, e - i);
+        i = e + 1;
+        const size_t tab = line.find('\t');
+        if (tab == std::string::npos) continue;
+        const std::string id = upper(line.substr(0, tab));
+        const int w = std::max(16, std::min(600, atoi(line.c_str() + tab + 1)));
+        bool found = false;
+        for (size_t k = 0; k < available.size(); ++k)
+            if (!used[k] && !available[k].id.empty() && upper(available[k].id) == id) {
+                used[k] = true;
+                found = true;
+                if (!available[k].label.empty() && !has_label(available[k].label)) out.push_back(make(available[k], w, true));
+                break;
+            }
+        if (!found && unresolved) ++*unresolved;
+    }
+    size_t widest = out.size();
+    for (size_t k = 0; k < out.size(); ++k)
+        if (widest == out.size() || out[k].width > out[widest].width) widest = k;
+    if (widest < out.size()) out[widest].width = 0;
+    for (size_t k = 0; k < available.size(); ++k)
+        if (!used[k] && !available[k].label.empty() && !has_label(available[k].label)) out.push_back(make(available[k], 110, false));
+    return out;
+}
+
+std::vector<CustomColumn> columns_for_order(const std::vector<CustomColumn>& catalog, const std::string& order) {
+    std::vector<CustomColumn> out;
+    for (const auto& l : visible_labels(catalog, order))
+        for (const auto& c : catalog)
+            if (c.label == l) { out.push_back(c); break; }
+    return out;
+}
+
+std::string toggle_column_order(const std::vector<CustomColumn>& catalog, const std::string& order, const std::string& label) {
+    std::vector<std::string> v = visible_labels(catalog, order);
+    const auto it = std::find(v.begin(), v.end(), label);
+    if (it != v.end()) { if (v.size() > 1) v.erase(it); }
+    else v.push_back(label);
+    return join_labels(v);
+}
+
+std::string move_column_order(const std::vector<CustomColumn>& catalog, const std::string& order, int from, int slot) {
+    std::vector<std::string> v = visible_labels(catalog, order);
+    if (from < 0 || from >= (int)v.size()) return join_labels(v);
+    const std::string l = v[from];
+    v.erase(v.begin() + from);
+    if (slot > from) --slot;
+    slot = std::max(0, std::min(slot, (int)v.size()));
+    v.insert(v.begin() + slot, l);
+    return join_labels(v);
+}
+
+int column_drop_slot(const std::vector<HeaderColumn>& cols, int x) {
+    for (size_t i = 0; i < cols.size(); ++i)
+        if (x < cols[i].x + cols[i].w / 2) return (int)i;
+    return (int)cols.size();
+}
+
+std::vector<CustomColumn> apply_column_widths(std::vector<CustomColumn> cols, const std::string& widths) {
+    size_t i = 0;
+    while (i < widths.size()) {
+        size_t e = widths.find('\n', i);
+        if (e == std::string::npos) e = widths.size();
+        const std::string line = widths.substr(i, e - i);
+        i = e + 1;
+        const size_t tab = line.find('\t');
+        if (tab == std::string::npos) continue;
+        const int w = atoi(line.c_str() + tab + 1);
+        if (w < 1) continue;
+        for (auto& c : cols)
+            if (c.label == line.substr(0, tab)) { c.width = std::max(24, std::min(1200, w)); break; }
+    }
+    return cols;
+}
+
+std::string set_column_width(const std::string& widths, const std::string& label, int width) {
+    width = std::max(24, std::min(1200, width));
+    std::string out;
+    size_t i = 0;
+    while (i < widths.size()) {
+        size_t e = widths.find('\n', i);
+        if (e == std::string::npos) e = widths.size();
+        const std::string line = widths.substr(i, e - i);
+        i = e + 1;
+        const size_t tab = line.find('\t');
+        if (tab == std::string::npos || line.substr(0, tab) == label) continue;
+        out += line + "\n";
+    }
+    return out + label + "\t" + std::to_string(width) + "\n";
+}
+
+int column_resize_handle(const std::vector<HeaderColumn>& cols, int x, int grab) {
+    for (size_t i = 0; i < cols.size(); ++i)
+        if (std::abs(x - (cols[i].x + cols[i].w)) <= grab) return (int)i;
+    return -1;
 }
 
 ColumnRef header_column_at(const std::vector<HeaderColumn>& cols, int x) {

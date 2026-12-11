@@ -151,7 +151,7 @@ SkinEngine::Slot* SkinEngine::ensure_slot(const std::string& name, Kind kind, co
     }
     case Kind::Seekbar:     s.view = std::make_unique<Seekbar>(this); opts.cursor = ui::Cursor::Hand; break;
     case Kind::Volume:      s.view = std::make_unique<Volume>(this); opts.cursor = ui::Cursor::Hand; opts.double_clicks = true; break;
-    case Kind::Playlist:    s.view = std::make_unique<PlaylistView>(this); opts.double_clicks = true; opts.accept_files = true; break;
+    case Kind::Playlist:    s.view = std::make_unique<PlaylistView>(this, p.type.find("Table Playlist") != std::string::npos); opts.double_clicks = true; opts.accept_files = true; break;
     case Kind::Spectrum:    s.view = std::make_unique<Spectrum>(this); opts.render_fps = 60; break;
     case Kind::PeakMeter:   s.view = std::make_unique<PeakMeter>(this); opts.render_fps = 60; break;
     case Kind::AlbumArt:    s.view = std::make_unique<AlbumArt>(this, name); break;

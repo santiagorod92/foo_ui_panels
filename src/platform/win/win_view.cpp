@@ -101,6 +101,7 @@ HCURSOR load_cursor(Cursor c) {
     switch (c) {
     case Cursor::Hand: return LoadCursor(nullptr, IDC_HAND);
     case Cursor::IBeam: return LoadCursor(nullptr, IDC_IBEAM);
+    case Cursor::ResizeH: return LoadCursor(nullptr, IDC_SIZEWE);
     default: return LoadCursor(nullptr, IDC_ARROW);
     }
 }

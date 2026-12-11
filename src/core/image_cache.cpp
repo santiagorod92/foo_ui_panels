@@ -343,6 +343,18 @@ gfx::ImagePtr cover_image(const std::string& path, const metadb_handle_ptr& trac
     return resolve_cover(path, track);
 }
 
+gfx::ImagePtr now_playing_art() {
+    if (g_shutdown) return nullptr;
+    metadb_handle_ptr np;
+    if (!playback_control::get()->get_now_playing(np) || !np.is_valid()) return nullptr;
+    static titleformat_object::ptr tf;
+    if (tf.is_empty()) titleformat_compiler::get()->compile_safe(tf, "$replace(%path%,%filename_ext%,*folder*.*)");
+    pfc::string8 path;
+    np->format_title(nullptr, path, tf, nullptr);
+    gfx::ImagePtr img = resolve_cover(path.get_ptr(), np);
+    return img && img->width() > 0 && img->height() > 0 ? img : nullptr;
+}
+
 gfx::ImagePtr cover_thumb(const std::string& path, const metadb_handle_ptr& track, int side) {
     ensure_started();
     std::string key = "\x03" "thumb:" + std::to_string(side) + ":" + path + "|" +

@@ -114,6 +114,19 @@ TEST("GroupedRows: runs and layout") {
     CHECK_EQ(L.group_at(59), (size_t)0);
     CHECK_EQ(L.group_at(60), (size_t)1);
     CHECK(L.is_group_first(0) && !L.is_group_first(1) && L.is_group_first(2));
+    CHECK_EQ(L.header_first_item_at(-1), -1);
+    CHECK_EQ(L.header_first_item_at(0), 0);
+    CHECK_EQ(L.header_first_item_at(39), 0);
+    CHECK_EQ(L.header_first_item_at(40), -1);
+    CHECK_EQ(L.header_first_item_at(60), 2);
+    CHECK_EQ(L.header_first_item_at(99), 2);
+    CHECK_EQ(L.header_first_item_at(100), -1);
+    CHECK_EQ(L.header_first_item_at(500), -1);
+    GroupedRows flat(0, 10);
+    flat.set_groups({ 4 });
+    CHECK_EQ(flat.header_first_item_at(5), -1);
+    GroupedRows none(40, 10);
+    CHECK_EQ(none.header_first_item_at(5), -1);
 }
 
 TEST("GroupedRows: drop index and reveal") {
@@ -375,4 +388,90 @@ TEST("playlist header: custom columns sit between the title and the rating") {
     CHECK(s.col == ColumnRef(PlaylistColumn::Custom, 1)); CHECK(!s.desc);
     s = next_sort(s, ColumnRef(PlaylistColumn::Custom, 0));
     CHECK(s.col.custom == 0); CHECK(!s.desc);
+}
+
+TEST("table playlist: columns run left to right and one flexible column takes the rest") {
+    CustomColumn c;
+    CHECK(parse_custom_column("Title|[%title%]|*", c));
+    CHECK_EQ(c.width, 0); CHECK_EQ(c.format, std::string("[%title%]"));
+    CHECK(parse_custom_column("Length|%length%|70|right", c));
+    CHECK_EQ(c.width, 70); CHECK(c.right);
+    std::vector<CustomColumn> cols = { { "#", "%tracknumber%", 40, true }, { "Title", "%title%", 0, false },
+                                       { "Time", "%length%", 70, true } };
+    auto v = table_columns(500, cols);
+    CHECK_EQ(v.size(), (size_t)3);
+    CHECK_EQ(v[0].x, 0);   CHECK_EQ(v[0].w, 40);
+    CHECK_EQ(v[1].x, 40);  CHECK_EQ(v[1].w, 390);
+    CHECK_EQ(v[2].x, 430); CHECK_EQ(v[2].w, 70);
+    CHECK(v[1].col == ColumnRef(PlaylistColumn::Custom, 1));
+    CHECK(header_column_at(v, 450) == ColumnRef(PlaylistColumn::Custom, 2));
+    v = table_columns(100, cols);
+    CHECK_EQ(v[1].w, 60);
+    CHECK_EQ(v.back().x + v.back().w, 100);
+    CHECK(table_columns(0, cols).empty());
+}
+
+TEST("table playlist: column visibility and order") {
+    std::vector<CustomColumn> cat = { { "#", "%tracknumber%", 40, true, true }, { "Artist", "%artist%", 100, false, true },
+                                      { "Title", "%title%", 0, false, true }, { "Genre", "%genre%", 80, false, false } };
+    auto labels = [](const std::vector<CustomColumn>& v) { std::string s; for (auto& c : v) s += c.label + ","; return s; };
+    CHECK_EQ(labels(columns_for_order(cat, "")), std::string("#,Artist,Title,"));
+    std::string o = toggle_column_order(cat, "", "Genre");
+    CHECK_EQ(labels(columns_for_order(cat, o)), std::string("#,Artist,Title,Genre,"));
+    o = toggle_column_order(cat, o, "Artist");
+    CHECK_EQ(labels(columns_for_order(cat, o)), std::string("#,Title,Genre,"));
+    o = move_column_order(cat, o, 2, 0);
+    CHECK_EQ(labels(columns_for_order(cat, o)), std::string("Genre,#,Title,"));
+    o = move_column_order(cat, o, 0, 3);
+    CHECK_EQ(labels(columns_for_order(cat, o)), std::string("#,Title,Genre,"));
+    o = move_column_order(cat, o, 0, 1);
+    CHECK_EQ(labels(columns_for_order(cat, o)), std::string("#,Title,Genre,"));
+    CHECK_EQ(labels(columns_for_order(cat, "Nope\nTitle\nTitle")), std::string("Title,"));
+    std::string last = toggle_column_order(cat, "Title", "Title");
+    CHECK_EQ(labels(columns_for_order(cat, last)), std::string("Title,"));
+    auto cols = table_columns(500, columns_for_order(cat, ""));
+    CHECK_EQ(column_drop_slot(cols, 5), 0);
+    CHECK_EQ(column_drop_slot(cols, 30), 1);
+    CHECK_EQ(column_drop_slot(cols, 480), 3);
+}
+
+TEST("table playlist: columns imported from the default UI playlist") {
+    std::vector<ProviderColumn> all = {
+        { "aaaaaaaa-0000-0000-0000-000000000001", "Artist", "[%artist%]", "", false },
+        { "AAAAAAAA-0000-0000-0000-000000000002", "Title", "[%title%]", "%title%", false },
+        { "AAAAAAAA-0000-0000-0000-000000000003", "Duration", "[%length%]", "", true },
+        { "AAAAAAAA-0000-0000-0000-000000000004", "Genre", "[%genre%]", "", false },
+        { "AAAAAAAA-0000-0000-0000-000000000005", "", "x", "", false } };
+    const std::string cfg = "AAAAAAAA-0000-0000-0000-000000000003\t70\nAAAAAAAA-0000-0000-0000-000000000001\t200\n"
+                            "AAAAAAAA-0000-0000-0000-000000000002\t350\nFFFFFFFF-0000-0000-0000-000000000009\t90\nbad line\n";
+    size_t unresolved = 0;
+    auto v = default_ui_columns(cfg, all, &unresolved);
+    CHECK_EQ(unresolved, (size_t)1);
+    CHECK_EQ(v.size(), (size_t)4);
+    CHECK_EQ(v[0].label, std::string("Duration")); CHECK(v[0].right); CHECK(v[0].shown); CHECK_EQ(v[0].width, 70);
+    CHECK_EQ(v[1].label, std::string("Artist"));   CHECK_EQ(v[1].width, 200);
+    CHECK_EQ(v[2].label, std::string("Title"));    CHECK_EQ(v[2].width, 0); CHECK_EQ(v[2].sort, std::string("%title%"));
+    CHECK_EQ(v[3].label, std::string("Genre"));    CHECK(!v[3].shown);
+    CHECK(default_ui_columns("", all).front().shown == false);
+    CHECK(default_ui_columns("", {}).empty());
+}
+
+TEST("table playlist: column resize") {
+    std::vector<CustomColumn> cols = { { "A", "%a%", 50, false }, { "B", "%b%", 0, false }, { "C", "%c%", 70, true } };
+    auto laid = table_columns(300, cols);
+    CHECK_EQ(column_resize_handle(laid, 50), 0);
+    CHECK_EQ(column_resize_handle(laid, 53), 0);
+    CHECK_EQ(column_resize_handle(laid, 60), -1);
+    CHECK_EQ(column_resize_handle(laid, 230), 1);
+    CHECK_EQ(column_resize_handle(laid, 300), 2);
+    std::string w = set_column_width("", "A", 80);
+    w = set_column_width(w, "B", 10);
+    w = set_column_width(w, "A", 90);
+    auto out = apply_column_widths(cols, w);
+    CHECK_EQ(out[0].width, 90);
+    CHECK_EQ(out[1].width, 24);
+    CHECK_EQ(out[2].width, 70);
+    auto untouched = apply_column_widths(cols, "A\tx\nZ\t99\n");
+    CHECK_EQ(untouched.size(), (size_t)3);
+    CHECK_EQ(untouched[0].width, 50);
 }

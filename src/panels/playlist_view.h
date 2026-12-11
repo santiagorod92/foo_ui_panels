@@ -4,6 +4,7 @@
 #include "../core/list_logic.h"
 #include <map>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -13,7 +14,7 @@ class SkinEngine;
 
 class PlaylistView : public ui::View {
 public:
-    explicit PlaylistView(SkinEngine* engine) : m_engine(engine) {}
+    explicit PlaylistView(SkinEngine* engine, bool table = false) : m_engine(engine), m_table(table) {}
 
     void on_attached() override;
     void paint(gfx::Canvas& cv) override;
@@ -31,6 +32,7 @@ private:
     void on_click(int x, int y, bool dbl, bool shift, bool ctrl);
     void on_rclick(int x, int y);
     int  item_at(int y);
+    int  group_first_at(int y);
     int  drop_index_at(int y);
     bool has_stars() const;
     int  star_under(int x) const;
@@ -45,7 +47,13 @@ private:
     void sort_by(ColumnRef c);
     void header_menu(int x, int y);
     std::vector<CustomColumn> custom_columns() const;
-    std::vector<HeaderColumn> columns(int w) const { return playlist_header_columns(w, has_stars(), custom_columns()); }
+    std::vector<HeaderColumn> columns(int w) const {
+        return m_table ? table_columns(w, custom_columns()) : playlist_header_columns(w, has_stars(), custom_columns());
+    }
+    void paint_table(gfx::Canvas& cv, int W, int H, int top, gfx::Color hl);
+    const std::vector<CustomColumn>& catalog_columns() const;
+    void set_column_order(const std::string& order);
+    void table_header_menu(int x, int y);
     const service_ptr_t<titleformat_object>& script(const std::string& spec);
     std::map<std::string, service_ptr_t<titleformat_object>> m_scripts;
 
@@ -67,8 +75,11 @@ private:
     };
 
     SkinEngine* m_engine = nullptr;
+    bool m_table = false;
+    mutable std::optional<std::vector<CustomColumn>> m_catalog;
     std::unique_ptr<Events> m_events;
     GroupedRows m_layout{ 46, 19 };
+    static constexpr int kTableRowH = 22, kTableHeaderH = 24;
     bool m_dirty = true;
     int m_scroll = 0;
     bool m_restoreScroll = true;
@@ -80,6 +91,9 @@ private:
     std::string m_find;
 
     int m_press_idx = -1, m_press_y = 0;
+    int m_col_press = -1, m_col_press_x = 0, m_col_slot = -1;
+    bool m_col_drag = false, m_resize_cursor = false;
+    int m_rs_col = -1, m_rs_x = 0, m_rs_w = 0;
     bool m_press_deferred = false;
     bool m_dragging = false;
     int m_drop_idx = -1;

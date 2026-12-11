@@ -107,6 +107,8 @@ const std::vector<ScriptFunction>& script_functions() {
           "A value a JS Panel script published with panelsui.SetValue (not saved; names ignore case)." },
         { "setpvar", 2, S::Implemented, &R::f_setpvar, "$setpvar(name,value)", "Sets a persistent variable." },
         { "greater", 2, S::Implemented, &R::f_greater, "$greater(a,b)", "1 if a > b (integers), else nothing." },
+        { "has_albumart", 0, S::Implemented, &R::f_has_albumart, "$has_albumart()",
+          "1 if the playing track has cover art (excluding nocover fallback), else nothing." },
         { "fileexists", 1, S::Implemented, &R::f_fileexists, "$fileexists(path)",
           "1 if the file exists (relative to the skin folder)." },
         { "findfile", 1, S::Implemented, &R::f_findfile, "$findfile(path)",
@@ -317,6 +319,13 @@ bool ScriptRuntime::f_setpvar(const ScriptArgs& a, ScriptOut&) {
 
 bool ScriptRuntime::f_greater(const ScriptArgs& a, ScriptOut& out) {
     if (a.num(0) > a.num(1)) out.write("1");
+    return true;
+}
+
+bool ScriptRuntime::f_has_albumart(const ScriptArgs&, ScriptOut& out) {
+    const bool has = m_env.has_albumart();
+    out.truth = has ? 1 : 0;
+    if (has) out.write("1");
     return true;
 }
 
