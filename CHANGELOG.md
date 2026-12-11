@@ -3,6 +3,23 @@
 All notable changes to foo_ui_panels (Panels UI, reborn). Versions are the `v*` git tags; the
 GitHub release of each version has the downloadable `.fb2k-component`.
 
+## [1.31.0](https://github.com/santiagorod92/foo_ui_panels/compare/v1.30.0...v1.31.0) (2026-12-11)
+
+### Highlights
+- A **Table Playlist** panel (`$panel(<n>,Table Playlist,…)`): the playlist as a table with a header
+  you can customize. Right-click the header to show or hide columns (including foobar2000's own,
+  such as Play Count and Last Played), drag a header to move its column and drag a separator to
+  resize it; the layout is saved per panel. Thanks to @leoric for the contribution.
+
+### Added
+- `$has_albumart()`: true when the playing track has a cover, the same one the Album Art panel
+  shows, so a skin can lay itself out differently for tracks without art.
+- `Playback/Now playing` and `View/Show now playing` button actions select the playing track and
+  scroll the playlist to it. A button's action can now run several actions separated by `;`.
+- Double-clicking a group header in the playlist plays the group's first track.
+- Panel types `spectrum-analyzer` and `album-art-extended` (from the JendaT macOS component suite)
+  host the matching UI elements.
+
 ## [1.30.0](https://github.com/santiagorod92/foo_ui_panels/compare/v1.29.0...v1.30.0) (2026-12-10)
 
 ### Added

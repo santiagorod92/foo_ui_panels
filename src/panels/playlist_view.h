@@ -4,6 +4,7 @@
 #include "../core/list_logic.h"
 #include <map>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -50,7 +51,7 @@ private:
         return m_table ? table_columns(w, custom_columns()) : playlist_header_columns(w, has_stars(), custom_columns());
     }
     void paint_table(gfx::Canvas& cv, int W, int H, int top, gfx::Color hl);
-    std::vector<CustomColumn> catalog_columns() const;
+    const std::vector<CustomColumn>& catalog_columns() const;
     void set_column_order(const std::string& order);
     void table_header_menu(int x, int y);
     const service_ptr_t<titleformat_object>& script(const std::string& spec);
@@ -75,6 +76,7 @@ private:
 
     SkinEngine* m_engine = nullptr;
     bool m_table = false;
+    mutable std::optional<std::vector<CustomColumn>> m_catalog;
     std::unique_ptr<Events> m_events;
     GroupedRows m_layout{ 46, 19 };
     static constexpr int kTableRowH = 22, kTableHeaderH = 24;

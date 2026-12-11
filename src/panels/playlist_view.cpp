@@ -47,35 +47,33 @@ const service_ptr_t<titleformat_object>& PlaylistView::script(const std::string&
 
 namespace {
 
-struct BuiltinColumn { const char* id; const char* spec; };
-
-const BuiltinColumn kBuiltinColumns[] = {
-    { "", "Item index|@index|50|right" },
-    { "", "Artist|[%artist%]|200" },
-    { "", "Album|[%album%]|220" },
-    { "", "Artist/album|$if2(%album artist%,%artist%)[ - %album%]|260" },
-    { "", "Track no|[%tracknumber%]|60|right" },
-    { "", "Title|[%title%]|*" },
-    { "", "Title / track artist|%title%[ '//' %track artist%]|300" },
-    { "", "Date|[%date%]|70" },
-    { "", "Duration|[%length%]|70|right" },
-    { "", "Codec|%codec%|60" },
-    { "", "Bitrate|[%bitrate% kbps]|80|right" },
-    { "", "Playing|@playing|24" },
-    { "", "File name|%filename%|200" },
-    { "", "File extension|$ext(%path%)|60" },
-    { "", "File path|%path%|300" },
-    { "", "File size|$div(%filesize%,1024) KB|80|right" },
-    { "", "Rating|@stars|84" },
-    { "", "Play Count|[%play_count%]|70|right" },
-    { "", "Last Played|[%last_played%]|120" },
-    { "", "First Played|[%first_played%]|120" },
-    { "", "Date Added|[%added%]|120" },
-    { "", "Album artist|[%album artist%]|180" },
-    { "", "Genre|[%genre%]|120" },
-    { "", "Disc|[%discnumber%]|44|right" },
-    { "", "Composer|[%composer%]|160" },
-    { "", "Folder|$directory(%path%)|220" } };
+const char* const kBuiltinColumns[] = {
+    "Item index|@index|50|right",
+    "Artist|[%artist%]|200",
+    "Album|[%album%]|220",
+    "Artist/album|$if2(%album artist%,%artist%)[ - %album%]|260",
+    "Track no|[%tracknumber%]|60|right",
+    "Title|[%title%]|*",
+    "Title / track artist|%title%[ '//' %track artist%]|300",
+    "Date|[%date%]|70",
+    "Duration|[%length%]|70|right",
+    "Codec|%codec%|60",
+    "Bitrate|[%bitrate% kbps]|80|right",
+    "Playing|@playing|24",
+    "File name|%filename%|200",
+    "File extension|$ext(%path%)|60",
+    "File path|%path%|300",
+    "File size|$div(%filesize%,1024) KB|80|right",
+    "Rating|@stars|84",
+    "Play Count|[%play_count%]|70|right",
+    "Last Played|[%last_played%]|120",
+    "First Played|[%first_played%]|120",
+    "Date Added|[%added%]|120",
+    "Album artist|[%album artist%]|180",
+    "Genre|[%genre%]|120",
+    "Disc|[%discnumber%]|44|right",
+    "Composer|[%composer%]|160",
+    "Folder|$directory(%path%)|220" };
 
 std::vector<ProviderColumn> provider_columns() {
     std::vector<ProviderColumn> out;
@@ -94,12 +92,6 @@ std::vector<ProviderColumn> provider_columns() {
             out.push_back(std::move(c));
         }
     }
-    for (const auto& b : kBuiltinColumns) {
-        if (!*b.id) continue;
-        CustomColumn parsed;
-        if (!parse_custom_column(b.spec, parsed)) continue;
-        out.push_back({ b.id, parsed.label, parsed.format, "", parsed.right });
-    }
     return out;
 }
 
@@ -113,8 +105,9 @@ std::string default_ui_config() {
 
 }
 
-std::vector<CustomColumn> PlaylistView::catalog_columns() const {
-    std::vector<CustomColumn> v;
+const std::vector<CustomColumn>& PlaylistView::catalog_columns() const {
+    if (m_catalog) return *m_catalog;
+    std::vector<CustomColumn>& v = m_catalog.emplace();
     if (!m_engine) return v;
     auto add = [&v](CustomColumn c, bool shown) {
         for (const auto& e : v) if (e.label == c.label) return;
@@ -124,7 +117,7 @@ std::vector<CustomColumn> PlaylistView::catalog_columns() const {
     auto builtin = [](const std::string& label, CustomColumn& out) {
         for (const auto& b : kBuiltinColumns) {
             CustomColumn c;
-            if (parse_custom_column(b.spec, c) && c.label == label) { out = c; return true; }
+            if (parse_custom_column(b, c) && c.label == label) { out = c; return true; }
         }
         return false;
     };
@@ -152,7 +145,7 @@ std::vector<CustomColumn> PlaylistView::catalog_columns() const {
             CustomColumn c;
             if (!builtin(label, c)) continue;
             for (const auto& p : prov)
-                if (p.label == label && c.format != "@stars" && c.format[0] != '@') {
+                if (p.label == label && c.format[0] != '@') {
                     c.format = p.format; c.sort = p.sort; c.right = p.right;
                     break;
                 }
@@ -168,7 +161,7 @@ std::vector<CustomColumn> PlaylistView::catalog_columns() const {
     }
     for (const auto& b : kBuiltinColumns) {
         CustomColumn c;
-        if (parse_custom_column(b.spec, c)) add(c, false);
+        if (parse_custom_column(b, c)) add(c, false);
     }
     return v;
 }
@@ -198,7 +191,7 @@ void PlaylistView::set_column_order(const std::string& order) {
 }
 
 void PlaylistView::table_header_menu(int x, int y) {
-    const std::vector<CustomColumn> catalog = catalog_columns();
+    const std::vector<CustomColumn>& catalog = catalog_columns();
     const std::vector<CustomColumn> shown = custom_columns();
     const std::vector<HeaderColumn> cols = columns(host()->bounds().w);
     ui::Menu m;

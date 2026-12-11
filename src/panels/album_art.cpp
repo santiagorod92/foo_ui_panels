@@ -11,15 +11,7 @@ static const int kFadeMs = 350;
 static const int kFadeTimer = 1;
 
 gfx::ImagePtr AlbumArt::current_image() const {
-    metadb_handle_ptr np; playback_control::get()->get_now_playing(np);
-    gfx::ImagePtr img;
-    if (np.is_valid()) {
-        static service_ptr_t<titleformat_object> tf;
-        if (tf.is_empty()) titleformat_compiler::get()->compile_safe(tf, "$replace(%path%,%filename_ext%,*folder*.*)");
-        pfc::string8 path;
-        np->format_title(nullptr, path, tf, nullptr);
-        img = cover_image(path.get_ptr(), np);
-    }
+    gfx::ImagePtr img = now_playing_art();
     if (!img && m_engine) {
         const std::string nocover = m_engine->asset("nocover");
         if (!nocover.empty()) img = load_image(nocover);

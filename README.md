@@ -271,6 +271,8 @@ draws its minimize, maximize, restore, close, arrow and check glyphs as the matc
   Skins can also read `%pui_skin_folder%`, `%pui_profile_folder%` (the foobar2000 profile folder),
   `%pui_mini_mode%` (`1` in mini mode, false for `$if` otherwise) and `%pui_zoom%` (percent)
   and look files up with `$findfile(pattern)` (Panel Stack Splitter's, `*`/`?` in the file name).
+  `$has_albumart()` is true while the playing track has cover art (not counting the skin's
+  `nocover` image), for `$if`.
   From Panels UI 0.13: `$fontexists(face)` (true when the font is installed, for `$if`) and
   `%_trackinfo_notrack%` (true while nothing plays); `$glass(…)` (Windows Vista glass) is
   ignored and `%glass%` is always false, so skins take their non-glass look.
@@ -288,6 +290,18 @@ draws its minimize, maximize, restore, close, arrow and check glyphs as the matc
   the selection, Enter to play, type a few letters to jump to a title or album artist), drag
   selected tracks to reorder them, and drop files or folders from Explorer / Finder onto it
   (dropped anywhere else in the window, they're added to the end of the active playlist).
+  Double-clicking an album's group header plays its first track.
+- **Table Playlist** (`$panel(<name>,Table Playlist,…)`): a flat playlist with one row per track
+  and columns, like the Default UI's. Right-click the header to show or hide columns or reset them,
+  drag a header to move it, drag a separator to resize, click a header to sort; the choice is
+  remembered. The columns come from `table.columns` / `table.column.<n>` (see
+  [Skin configuration](#skin-configuration)).
+- Buttons with the action `Playback/Now playing` (or `View/Show now playing`) select the playing
+  track in its playlist, switching to that playlist if needed, and scroll the playlist to it. A
+  button action can run several actions separated by `;`, as `command.<label>` does.
+- Panel types `spectrum-analyzer` and `album-art-extended` host the foobar2000 UI elements
+  *Spectrum* and *Album Art (Extended)* (e.g. from macOS component suites that provide them)
+  instead of Panels UI's own spectrum and album art.
 - Playlist **column header**: click **Album**, **Title**, **Rating**, **Length** or one of the
   skin's own columns (`playlist.column.<n>`, e.g. codec, bitrate, sample rate, bit depth) to sort
   the playlist by it, click again to reverse (an arrow shows which way); right-click it for the

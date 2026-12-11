@@ -19,6 +19,7 @@ pixels; colours are `r-g-b` unless noted.
 | `$getvalue(name)` | yes | A value a JS Panel script published with panelsui.SetValue (not saved; names ignore case). |
 | `$setpvar(name,value)` | yes | Sets a persistent variable. |
 | `$greater(a,b)` | yes | 1 if a > b (integers), else nothing. |
+| `$has_albumart()` | yes | 1 if the playing track has cover art (excluding nocover fallback), else nothing. |
 | `$fileexists(path)` | yes | 1 if the file exists (relative to the skin folder). |
 | `$findfile(path)` | yes | The first file matching path (* and ? in the file name), or nothing (Panel Stack Splitter). A relative path starts in the skin folder. |
 | `$cwb_fileexists(path)` | yes | foo_cwb_hooks' spelling of $fileexists. |
