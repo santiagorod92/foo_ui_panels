@@ -217,6 +217,7 @@ const char* panel_kind_name(PanelKind k) {
     case PanelKind::QuickSearch: return "Quick Search";
     case PanelKind::LibraryTree: return "Playlist Switcher";
     case PanelKind::Biography: return "Biography";
+    case PanelKind::PlaylistManager: return "Playlist Manager";
     case PanelKind::Embedded: return "UI element";
     }
     return "?";
@@ -226,7 +227,11 @@ PanelKind panel_kind(const std::string& type, PanelZ* z) {
     auto has = [&](const char* k) { return type.find(k) != std::string::npos; };
     PanelZ zz = PanelZ::Child;
     PanelKind k;
-    if (has("Playlist switcher") || has("Library Filter"))         k = PanelKind::LibraryTree;
+    std::string lowered = type;
+    for (auto& c : lowered) c = (char)tolower((unsigned char)c);
+    const bool manager = lowered.find("playlist manager") != std::string::npos;
+    if (manager)                                                   k = PanelKind::PlaylistManager;
+    else if (has("Playlist switcher") || has("Library Filter"))    k = PanelKind::LibraryTree;
     else if (has("Quick Search"))                                  { k = PanelKind::QuickSearch; zz = PanelZ::Top; }
     else if (has("Lyric"))                                         k = PanelKind::Lyrics;
     else if (has("Biography"))                                     k = PanelKind::Biography;
@@ -245,6 +250,7 @@ PanelKind panel_kind(const std::string& type, PanelZ* z) {
 
 const char* map_type(const std::string& t) {
     auto has = [&](const char* k) { return t.find(k) != std::string::npos; };
+    if (panel_kind(t) == PanelKind::PlaylistManager) return nullptr;
     if (has("Channel spectrum") || t == "Spectrum" || t == "spectrum-analyzer") return "Spectrum";
     if (t == "album-art-extended") return "Album Art (Extended)";
     if (has("Table Playlist")) return nullptr;

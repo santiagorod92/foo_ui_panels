@@ -278,10 +278,20 @@ draws its minimize, maximize, restore, close, arrow and check glyphs as the matc
   ignored and `%glass%` is always false, so skins take their non-glass look.
 - Native versions of the panels fooAvA uses: track display (CD case, rating stars), seek bar,
   volume, grouped playlist, spectrum analyser, peak meter, album art, album browser + cover
-  flow, playlist switcher (also for the old *Library Filter*), quick search and a synced-lyrics
+  flow, playlist switcher (also for the old *Library Filter*), playlist manager, quick search and a synced-lyrics
   panel — all drawn by the component itself, so they work the same on macOS.
 - **Playlist switcher**: artists › albums › tracks; double-click or Enter plays a track from
   where it sits in its album, right-click adds it to the current playlist.
+- **Playlist manager** (`$panel(<name>,Playlist manager,…)`): foobar2000's own playlist manager
+  rebuilt as a panel, with *Name*, *Items* and *Duration* columns and the active playlist in bold.
+  Click selects and activates, double-click or Enter plays, F2 renames in place, Delete removes.
+  The **+** button asks whether to make a *New Playlist* or a *New Autoplaylist…* (the autoplaylist
+  starts out matching everything and opens foobar2000's own autoplaylist editor straight away);
+  **−** removes the selected playlist; **…** (and right-click) opens *Rename*, *Remove*, *New
+  Playlist*, *New Autoplaylist…*, *Restore* (closed playlists), *Save All…*, *Save…* and *Load…*.
+  Autoplaylists also get *Edit Autoplaylist…*. Colours: `color.playlist_manager.background`,
+  `text`, `text_secondary`, `lines`, `header`, `selection`, `button`, `button_hover`,
+  `edit_background`.
 - **Biography panel** (`$panel(<name>,Biography,…)`, also the old *Biography View*): the playing
   artist's photo, biography and Last.fm link, from your Navidrome server (see
   [Works with foo_navidrome](#works-with-foo_navidrome)); the mouse wheel scrolls it. Colours:

@@ -424,7 +424,13 @@ public:
     void set_bounds(const gfx::Rect& r) override { m_field.frame = NSMakeRect(r.x, r.y, r.w, r.h); }
     std::string text() const override { return m_field.stringValue.UTF8String ?: ""; }
     void set_text(const std::string& s) override { m_field.stringValue = ns(s); }
-    void focus() override { [m_field.window makeFirstResponder:m_field]; }
+    void focus() override {
+        [m_field.window makeFirstResponder:m_field];
+        if ([m_field.currentEditor isKindOfClass:[NSTextView class]])
+            ((NSTextView*)m_field.currentEditor).selectedTextAttributes = @{
+                NSBackgroundColorAttributeName: [NSColor controlAccentColor],
+                NSForegroundColorAttributeName: [NSColor whiteColor] };
+    }
 private:
     NSTextField* m_field;
     FooUIPanelsFieldDelegate* m_delegate;
