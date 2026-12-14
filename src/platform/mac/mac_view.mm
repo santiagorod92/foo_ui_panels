@@ -426,12 +426,20 @@ public:
     void set_text(const std::string& s) override { m_field.stringValue = ns(s); }
     void focus() override {
         [m_field.window makeFirstResponder:m_field];
+        style_selection();
+    }
+    void select_all() override {
+        [m_field.window makeFirstResponder:m_field];
+        [m_field selectText:nil];
+        style_selection();
+    }
+private:
+    void style_selection() {
         if ([m_field.currentEditor isKindOfClass:[NSTextView class]])
             ((NSTextView*)m_field.currentEditor).selectedTextAttributes = @{
                 NSBackgroundColorAttributeName: [NSColor controlAccentColor],
                 NSForegroundColorAttributeName: [NSColor whiteColor] };
     }
-private:
     NSTextField* m_field;
     FooUIPanelsFieldDelegate* m_delegate;
 };

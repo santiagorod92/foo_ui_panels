@@ -21,15 +21,32 @@ std::string format_playlist_duration(double seconds) {
     return buf;
 }
 
+std::string format_file_size(unsigned long long bytes) {
+    char buf[32];
+    if (bytes < 1024) { std::snprintf(buf, sizeof(buf), "%llu B", bytes); return buf; }
+    static const char* units[] = { "KB", "MB", "GB", "TB", "PB" };
+    double v = (double)bytes;
+    int u = -1;
+    while (v >= 1024.0 && u < 4) { v /= 1024.0; ++u; }
+    std::snprintf(buf, sizeof(buf), "%.1f %s", v, units[u]);
+    return buf;
+}
+
+int estimate_menu_height(int items, int separators) {
+    return items * 22 + separators * 9 + 10;
+}
+
 ManagerLayout manager_layout(int view_w) {
     ManagerLayout l;
-    const int items = 64, dur = 96, minName = 60;
+    const int items = 64, dur = 96, size = 84, minName = 60;
     l.items_w = items;
     l.dur_w = dur;
+    l.size_w = size;
     l.name_x = 0;
-    l.name_w = std::max(minName, view_w - items - dur);
+    l.name_w = std::max(minName, view_w - items - dur - size);
     l.items_x = l.name_w;
     l.dur_x = l.items_x + l.items_w;
+    l.size_x = l.dur_x + l.dur_w;
     return l;
 }
 

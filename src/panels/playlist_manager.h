@@ -3,6 +3,8 @@
 #include "../core/playlist_manager_logic.h"
 #include <memory>
 #include <string>
+#include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 namespace pui {
@@ -31,8 +33,10 @@ private:
         std::string name;
         size_t items = 0;
         double seconds = 0;
+        unsigned long long bytes = 0;
         bool autoplaylist = false, rename_locked = false, remove_locked = false;
     };
+    struct Stats { double seconds = 0; unsigned long long bytes = 0; };
     enum class EditEnd { None, Commit, Cancel };
 
     struct Events;
@@ -43,36 +47,44 @@ private:
     gfx::Color col(const char* role, gfx::Color def) const;
     gfx::FontSpec font(bool bold) const;
     void schedule_refresh();
+    void mark_dirty(size_t playlist);
     void refresh();
     int  row_at(int y) const;
     gfx::Rect row_rect(int index) const;
+    gfx::Rect edit_rect(int index) const;
     void clamp_scroll();
-    void select(int index, bool activate);
-    void move_selection(int to);
-    void play_selected();
+    void select(int index);
+    void activate_selected();
     void new_playlist();
     void new_autoplaylist();
     void edit_autoplaylist(int index);
-    void remove_selected();
+    void remove_row(int index);
     void begin_rename(int index);
+    int  edit_target() const;
     void end_edit_later(EditEnd how);
     void finish_edit(EditEnd how);
-    void plus_menu(int x, int y);
-    void more_menu(int x, int y);
-    ui::Menu build_menu() const;
-    void run_command(int id);
-    ManagerMenuState menu_state() const;
-    void save_selected();
+    void plus_menu(const ToolbarButtons& t);
+    void more_menu(int x, int y, int target, bool above);
+    ui::Menu build_menu(int target) const;
+    void run_command(int id, int target);
+    ManagerMenuState menu_state(int index) const;
+    void save_row(int index);
 
     SkinEngine* m_engine = nullptr;
     std::string m_name;
     std::unique_ptr<Events> m_events;
     std::unique_ptr<ui::TextField> m_edit;
     std::vector<Row> m_rows;
+    std::unordered_map<std::string, Stats> m_cache;
+    std::unordered_set<std::string> m_dirty;
+    bool m_dirtyAll = false;
     int m_sel = -1, m_scroll = 0, m_editIndex = -1;
-    int m_hover = -1;
+    GUID m_editGuid{};
+    bool m_editHasGuid = false;
+    std::string m_editOrigName;
+    ToolbarHit m_hover = ToolbarHit::None;
     EditEnd m_pendingEnd = EditEnd::None;
-    bool m_refreshQueued = false;
+    bool m_refreshQueued = false, m_followActive = false;
 };
 
 }

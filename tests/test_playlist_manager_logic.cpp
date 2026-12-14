@@ -21,12 +21,27 @@ TEST("format_playlist_duration: bad input and rounding") {
     CHECK_EQ(format_playlist_duration(1.0 / 0.0), std::string("0:00"));
 }
 
+TEST("format_file_size: bytes through terabytes") {
+    CHECK_EQ(format_file_size(0), std::string("0 B"));
+    CHECK_EQ(format_file_size(1023), std::string("1023 B"));
+    CHECK_EQ(format_file_size(1024), std::string("1.0 KB"));
+    CHECK_EQ(format_file_size(1536), std::string("1.5 KB"));
+    CHECK_EQ(format_file_size(5ULL * 1024 * 1024 * 1024 + 214748365ULL), std::string("5.2 GB"));
+    CHECK_EQ(format_file_size(3ULL * 1024 * 1024 * 1024 * 1024), std::string("3.0 TB"));
+}
+
+TEST("estimate_menu_height: grows with items and separators") {
+    CHECK(estimate_menu_height(2, 0) < estimate_menu_height(3, 0));
+    CHECK(estimate_menu_height(3, 1) > estimate_menu_height(3, 0));
+}
+
 TEST("manager_layout: columns fill the width, name keeps a minimum") {
     ManagerLayout l = manager_layout(400);
     CHECK_EQ(l.name_x, 0);
     CHECK_EQ(l.items_x, l.name_w);
     CHECK_EQ(l.dur_x, l.items_x + l.items_w);
-    CHECK_EQ(l.dur_x + l.dur_w, 400);
+    CHECK_EQ(l.size_x, l.dur_x + l.dur_w);
+    CHECK_EQ(l.size_x + l.size_w, 400);
     l = manager_layout(50);
     CHECK_EQ(l.name_w, 60);
     CHECK_EQ(l.list_h(300), 300 - l.header_h - l.toolbar_h);

@@ -95,6 +95,7 @@ public:
     virtual std::string text() const = 0;
     virtual void set_text(const std::string& utf8) = 0;
     virtual void focus() = 0;
+    virtual void select_all() = 0;
 };
 struct TextFieldStyle {
     gfx::Color text{ 236, 238, 245 }, background{ 26, 27, 32 };

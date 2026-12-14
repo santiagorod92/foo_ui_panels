@@ -328,6 +328,7 @@ public:
     }
     void set_text(const std::string& s) override { SetWindowTextW(m_edit, widen(s).c_str()); }
     void focus() override { SetFocus(m_edit); }
+    void select_all() override { SetFocus(m_edit); SendMessageW(m_edit, EM_SETSEL, 0, -1); }
 
     static WinTextField* from(HWND edit) { return edit ? (WinTextField*)GetPropW(edit, kTextFieldProp) : nullptr; }
     void on_command(WORD code) { if (code == EN_CHANGE && m_delegate) m_delegate->on_text_changed(); }
