@@ -5,7 +5,6 @@ namespace pui {
 
 std::string format_playlist_duration(double seconds);
 std::string format_file_size(unsigned long long bytes);
-int estimate_menu_height(int items, int separators);
 
 struct ManagerLayout {
     int header_h = 22, row_h = 20, toolbar_h = 34;

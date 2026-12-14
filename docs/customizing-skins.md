@@ -38,8 +38,8 @@ Colours are written `r-g-b` (`255-128-0`) in the script and `r g b` in the `.ini
 
 Panel types: `Single Column Playlist` (the playlist), `Album Art`, `Seekbar`, `Volume`,
 `Spectrum`, `Peakmeter`, `Lyric Show`, `Album list` (the cover browser), `Playlist switcher`
-(artists › albums › tracks), `Playlist manager` (the list of playlists), `Quick Search`, `Track Display`, `Biography`, and `JS Panel` for a
-scripted panel.
+(artists › albums › tracks), `Playlist manager` (the list of playlists), `Quick Search`,
+`Track Display`, `Biography`, and `JS Panel` for a scripted panel.
 
 Button actions: `Play` (play/pause), `Previous`, `Next`, `Stop`, `MENU` (the main menu),
 `PREFERENCES`, `MINIMODE:TOGGLE`, `ONTOP:TOGGLE`, `ZOOM:IN` / `ZOOM:OUT`, `PVAR:SET:<name>:<value>`,

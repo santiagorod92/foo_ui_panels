@@ -150,6 +150,7 @@ std::unique_ptr<TextField> create_text_field(ViewHost& owner, TextFieldDelegate*
 std::unique_ptr<EmbeddedPanel> create_embedded_ui_element(MainWindow& root, const char* name, const std::string& script = {});
 
 int popup_menu(ViewHost* anchor, int x, int y, const Menu& menu);
+int popup_menu_above(ViewHost& anchor, int x, int y, const Menu& menu);
 int popup_menu_at_cursor(MainWindow& root, const Menu& menu);
 void track_context_menu(ViewHost& anchor, int x, int y, const metadb_handle_list& tracks);
 bool choose_color(ViewHost* owner, gfx::Color& c);

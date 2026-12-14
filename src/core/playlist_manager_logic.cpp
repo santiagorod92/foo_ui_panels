@@ -32,10 +32,6 @@ std::string format_file_size(unsigned long long bytes) {
     return buf;
 }
 
-int estimate_menu_height(int items, int separators) {
-    return items * 22 + separators * 9 + 10;
-}
-
 ManagerLayout manager_layout(int view_w) {
     ManagerLayout l;
     const int items = 64, dur = 96, size = 84, minName = 60;

@@ -13,7 +13,6 @@ enum {
     kCmdRename = 1, kCmdRemove, kCmdNewPlaylist, kCmdNewAutoplaylist, kCmdSaveAll, kCmdSave, kCmdLoad,
     kCmdEditAutoplaylist, kCmdRestoreBase = 1000
 };
-// Menu target: the selected row, a specific row (right-click), or nothing (right-click on empty space).
 static const int kNoTarget = -2;
 
 #ifdef __APPLE__
@@ -143,7 +142,6 @@ void PlaylistManager::refresh() {
             r.rename_locked = (mask & playlist_lock::filter_rename) != 0;
             r.remove_locked = (mask & playlist_lock::filter_remove_playlist) != 0;
         }
-        // Duration and size need every item, so only recompute playlists that changed.
         GUID g;
         const bool keyed = guid_of(i, g);
         const std::string key = keyed ? key_of(g) : std::string();
@@ -235,6 +233,7 @@ void PlaylistManager::paint(gfx::Canvas& cv) {
         if (rr.y > H) break;
         const Row& row = m_rows[(size_t)i];
         if (i == m_sel) cv.fill_rect_alpha(rr, accent, 150);
+        if (i == m_menuRow && i != m_sel) cv.frame_rect(gfx::Rect{ rr.x + 1, rr.y, rr.w - 2, rr.h }, accent);
         cv.set_font(font((t_size)i == active));
         cv.draw_text(row.name, gfx::Rect{ l.name_x + kPad, rr.y, l.name_w - kPad - 4, rr.h }, flags, text);
         cv.draw_text(std::to_string(row.items), gfx::Rect{ l.items_x + 4, rr.y, l.items_w - 4, rr.h }, flags, text);
@@ -335,7 +334,6 @@ void PlaylistManager::on_mouse_down(const ui::MouseEvent& e) {
     }
     const int row = row_at(e.y);
     if (e.button == ui::MouseButton::Right) {
-        // Like the native manager: the row menu acts on the clicked row and leaves the selection alone.
         more_menu(e.x, e.y, row >= 0 ? row : kNoTarget, false);
         return;
     }
@@ -391,7 +389,6 @@ void PlaylistManager::new_autoplaylist() {
     const t_size idx = pm->create_playlist(name.c_str(), name.size(), pfc_infinite);
     if (idx == pfc_infinite) return;
     try {
-        // Empty query: nothing is pulled in from the library until the user sets one in the editor.
         autoplaylist_manager::get()->add_client_simple("", "", idx, 0);
     } catch (const std::exception& ex) {
         log::warn("playlist_manager", std::string("autoplaylist setup failed: ") + ex.what());
@@ -441,8 +438,6 @@ void PlaylistManager::begin_rename(int index) {
     m_edit->select_all();
 }
 
-// The playlist being renamed, found by identity rather than position, so a reorder or removal made
-// elsewhere while the field is open can never send the new name to a different playlist.
 int PlaylistManager::edit_target() const {
     if (m_editIndex < 0) return -1;
     if (m_editHasGuid) {
@@ -514,32 +509,26 @@ ui::Menu PlaylistManager::build_menu(int target) const {
     return menu;
 }
 
-static int menu_height(const ui::Menu& m) {
-    int items = 0, seps = 0;
-    for (const auto& i : m) (i.separator ? seps : items)++;
-    return estimate_menu_height(items, seps);
-}
-
 void PlaylistManager::plus_menu(const ToolbarButtons& t) {
     ui::Menu menu;
     ui::MenuItem a; a.label = tr("New Playlist"); a.id = kCmdNewPlaylist;
     ui::MenuItem b; b.label = tr("New Autoplaylist..."); b.id = kCmdNewAutoplaylist;
     menu.push_back(a);
     menu.push_back(b);
-    // Open above the button, like the native manager's toolbar menus.
-    run_command(ui::popup_menu(host(), t.plus_x, std::max(0, t.y - menu_height(menu)), menu), -1);
+    run_command(ui::popup_menu_above(*host(), t.plus_x, t.y, menu), -1);
 }
 
 void PlaylistManager::more_menu(int x, int y, int target, bool above) {
     const int row = target == kNoTarget ? -1 : target >= 0 ? target : m_sel;
     const ui::Menu menu = build_menu(row);
-    const int py = above ? std::max(0, y - menu_height(menu)) : y;
-    run_command(ui::popup_menu(host(), x, py, menu), row);
+    if (!above) { m_menuRow = row; invalidate(); }
+    const int id = above ? ui::popup_menu_above(*host(), x, y, menu) : ui::popup_menu(host(), x, y, menu);
+    if (m_menuRow >= 0) { m_menuRow = -1; invalidate(); }
+    run_command(id, row);
 }
 
 void PlaylistManager::save_row(int index) {
     if (index < 0 || index >= (int)m_rows.size()) return;
-    // The core's Save command works on the active playlist.
     playlist_manager::get()->set_active_playlist((t_size)index);
     if (!standard_commands::main_save_playlist()) log::warn("playlist_manager", "Save command unavailable");
 }

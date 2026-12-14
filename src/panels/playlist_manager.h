@@ -78,7 +78,7 @@ private:
     std::unordered_map<std::string, Stats> m_cache;
     std::unordered_set<std::string> m_dirty;
     bool m_dirtyAll = false;
-    int m_sel = -1, m_scroll = 0, m_editIndex = -1;
+    int m_sel = -1, m_scroll = 0, m_editIndex = -1, m_menuRow = -1;
     GUID m_editGuid{};
     bool m_editHasGuid = false;
     std::string m_editOrigName;

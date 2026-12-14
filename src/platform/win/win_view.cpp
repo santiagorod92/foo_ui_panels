@@ -659,6 +659,13 @@ int popup_menu(ViewHost* anchor, int x, int y, const Menu& menu) {
     return track_menu(owner, pt, menu, TPM_RIGHTBUTTON);
 }
 
+int popup_menu_above(ViewHost& anchor, int x, int y, const Menu& menu) {
+    HWND owner = (HWND)anchor.native();
+    POINT pt = { dev(x), dev(y) };
+    ClientToScreen(owner, &pt);
+    return track_menu(owner, pt, menu, TPM_RIGHTBUTTON | TPM_LEFTALIGN | TPM_BOTTOMALIGN);
+}
+
 int popup_menu_at_cursor(MainWindow& root, const Menu& menu) {
     POINT pt; GetCursorPos(&pt);
     ReleaseCapture();

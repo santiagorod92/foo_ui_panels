@@ -655,6 +655,15 @@ int popup_menu(ViewHost* anchor, int x, int y, const Menu& menu) {
     return run_menu(m, t, (__bridge NSView*)anchor->native(), NSMakePoint(x, y));
 }
 
+int popup_menu_above(ViewHost& anchor, int x, int y, const Menu& menu) {
+    FooUIPanelsMenuTarget* t = [FooUIPanelsMenuTarget new];
+    NSMenu* m = [[NSMenu alloc] initWithTitle:@""];
+    build_menu(m, menu, t);
+    NSView* view = (__bridge NSView*)anchor.native();
+    const NSSize s = [view convertSize:m.size fromView:nil];
+    return run_menu(m, t, view, NSMakePoint(x, y - std::fabs(s.height)));
+}
+
 int popup_menu_at_cursor(MainWindow&, const Menu& menu) {
     return popup_menu(nullptr, 0, 0, menu);
 }

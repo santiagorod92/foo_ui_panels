@@ -30,11 +30,6 @@ TEST("format_file_size: bytes through terabytes") {
     CHECK_EQ(format_file_size(3ULL * 1024 * 1024 * 1024 * 1024), std::string("3.0 TB"));
 }
 
-TEST("estimate_menu_height: grows with items and separators") {
-    CHECK(estimate_menu_height(2, 0) < estimate_menu_height(3, 0));
-    CHECK(estimate_menu_height(3, 1) > estimate_menu_height(3, 0));
-}
-
 TEST("manager_layout: columns fill the width, name keeps a minimum") {
     ManagerLayout l = manager_layout(400);
     CHECK_EQ(l.name_x, 0);
