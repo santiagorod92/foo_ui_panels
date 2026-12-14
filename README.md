@@ -278,7 +278,7 @@ draws its minimize, maximize, restore, close, arrow and check glyphs as the matc
   ignored and `%glass%` is always false, so skins take their non-glass look.
 - Native versions of the panels fooAvA uses: track display (CD case, rating stars), seek bar,
   volume, grouped playlist, spectrum analyser, peak meter, album art, album browser + cover
-  flow, playlist switcher (also for the old *Library Filter*), playlist manager, quick search and a synced-lyrics
+  flow, playlist switcher (also for the old *Library Filter*), quick search and a synced-lyrics
   panel — all drawn by the component itself, so they work the same on macOS.
 - **Playlist switcher**: artists › albums › tracks; double-click or Enter plays a track from
   where it sits in its album, right-click adds it to the current playlist.
