@@ -284,7 +284,9 @@ draws its minimize, maximize, restore, close, arrow and check glyphs as the matc
   where it sits in its album, right-click adds it to the current playlist.
 - **Playlist manager** (`$panel(<name>,Playlist manager,…)`): foobar2000's own playlist manager
   rebuilt as a panel, with *Name*, *Items*, *Duration* and *Total Size* columns and the active
-  playlist in bold. Click and the arrow keys only select; double-click or Space activates. Enter
+  playlist in bold. Drag a column separator in the header to resize that column (the Name column
+  takes the rest; the widths are remembered per panel). Right-click the header to show or hide the
+  *Items*, *Duration* and *Total Size* columns. Click and the arrow keys only select; double-click or Space activates. Enter
   renames on macOS (F2 everywhere; Enter activates on Windows), Delete removes (Backspace too on
   macOS). Renaming happens in the name cell with the text selected, and stays tied to the playlist
   you started on even if the list changes underneath. The **+** button asks whether to make a
