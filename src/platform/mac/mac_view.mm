@@ -424,8 +424,22 @@ public:
     void set_bounds(const gfx::Rect& r) override { m_field.frame = NSMakeRect(r.x, r.y, r.w, r.h); }
     std::string text() const override { return m_field.stringValue.UTF8String ?: ""; }
     void set_text(const std::string& s) override { m_field.stringValue = ns(s); }
-    void focus() override { [m_field.window makeFirstResponder:m_field]; }
+    void focus() override {
+        [m_field.window makeFirstResponder:m_field];
+        style_selection();
+    }
+    void select_all() override {
+        [m_field.window makeFirstResponder:m_field];
+        [m_field selectText:nil];
+        style_selection();
+    }
 private:
+    void style_selection() {
+        if ([m_field.currentEditor isKindOfClass:[NSTextView class]])
+            ((NSTextView*)m_field.currentEditor).selectedTextAttributes = @{
+                NSBackgroundColorAttributeName: [NSColor controlAccentColor],
+                NSForegroundColorAttributeName: [NSColor whiteColor] };
+    }
     NSTextField* m_field;
     FooUIPanelsFieldDelegate* m_delegate;
 };
@@ -639,6 +653,15 @@ int popup_menu(ViewHost* anchor, int x, int y, const Menu& menu) {
     build_menu(m, menu, t);
     if (!anchor) return run_menu(m, t, nil, [NSEvent mouseLocation]);
     return run_menu(m, t, (__bridge NSView*)anchor->native(), NSMakePoint(x, y));
+}
+
+int popup_menu_above(ViewHost& anchor, int x, int y, const Menu& menu) {
+    FooUIPanelsMenuTarget* t = [FooUIPanelsMenuTarget new];
+    NSMenu* m = [[NSMenu alloc] initWithTitle:@""];
+    build_menu(m, menu, t);
+    NSView* view = (__bridge NSView*)anchor.native();
+    const NSSize s = [view convertSize:m.size fromView:nil];
+    return run_menu(m, t, view, NSMakePoint(x, y - std::fabs(s.height)));
 }
 
 int popup_menu_at_cursor(MainWindow&, const Menu& menu) {

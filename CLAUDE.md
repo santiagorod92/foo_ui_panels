@@ -465,7 +465,9 @@ anything repo-specific stays in the repo's own sections.
   thread, result cached as LRC via `lyrics_text`) → lrclib.net; `lyr.*` pvars), `quick_search` (+ the
   server's search through v4, appended to *Search results*), `library_tree`
   ("Playlist switcher"/"Library Filter", self-drawn tree, tracks from v3 `list_tracks` after the albums),
-  `biography` ("Biography", v3 `artist_info` + the photo over `http_get`), `cover_menu` (now-playing cover right-click menu +
+  `biography` ("Biography", v3 `artist_info` + the photo over `http_get`), `playlist_manager`
+  ("Playlist manager", the native manager's list and toolbar; GUID-tracked rename, per-playlist
+  duration/size cache, toolbar menus through `ui::popup_menu_above`), `cover_menu` (now-playing cover right-click menu +
   full-size viewer, shared by album_art/track_display).
 - Engine extras: script problems + "!" marker (`script_problems`, `draw_problem_marker`), per-panel
   view state in `_view.*` pvars (`view_state`, saved at shutdown), Tab traversal
