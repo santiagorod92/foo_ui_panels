@@ -19,6 +19,7 @@
 #include "../panels/quick_search.h"
 #include "../panels/library_tree.h"
 #include "../panels/biography.h"
+#include "../panels/playlist_manager.h"
 
 namespace pui {
 
@@ -114,7 +115,7 @@ void SkinEngine::hide_unrequested_panels() {
 
 static bool takes_keys(PanelKind k) {
     using K = PanelKind;
-    return k == K::Playlist || k == K::Seekbar || k == K::Volume || k == K::AlbumList || k == K::LibraryTree || k == K::QuickSearch || k == K::Lyrics;
+    return k == K::Playlist || k == K::Seekbar || k == K::Volume || k == K::AlbumList || k == K::LibraryTree || k == K::PlaylistManager || k == K::QuickSearch || k == K::Lyrics;
 }
 
 void SkinEngine::focus_next_panel(const std::string& from, bool back) {
@@ -163,6 +164,7 @@ SkinEngine::Slot* SkinEngine::ensure_slot(const std::string& name, Kind kind, co
     case Kind::QuickSearch: s.view = std::make_unique<QuickSearch>(this); opts.cursor = ui::Cursor::IBeam; break;
     case Kind::LibraryTree: s.view = std::make_unique<LibraryTree>(this); opts.double_clicks = true; break;
     case Kind::Biography:   s.view = std::make_unique<Biography>(this); break;
+    case Kind::PlaylistManager: s.view = std::make_unique<PlaylistManager>(this, name); opts.double_clicks = true; break;
     case Kind::Embedded: {
         const char* dui = map_type(p.type);
         if (!dui) return nullptr;
@@ -187,7 +189,7 @@ SkinEngine::Slot* SkinEngine::ensure_slot(const std::string& name, Kind kind, co
     }
     static const char* const kNames[] = { N_("Now playing"), N_("Seek bar"), N_("Volume"), N_("Playlist"), N_("Spectrum analyser"),
                                           N_("Peak meter"), N_("Album art"), N_("Album browser"), N_("Lyrics"), N_("Search"),
-                                          N_("Playlists"), N_("Artist biography"), N_("Panel") };
+                                          N_("Playlists"), N_("Artist biography"), N_("Playlist manager"), N_("Panel") };
     static_assert(sizeof(kNames) / sizeof(kNames[0]) == (size_t)Kind::Embedded + 1, "one name per panel kind");
     opts.accessible_name = tr(kNames[(int)kind]);
     if (takes_keys(kind)) opts.on_tab = [this, name](bool back) { focus_next_panel(name, back); };

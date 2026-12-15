@@ -20,6 +20,7 @@ what renders them (`SkinEngine`'s panel-kind dispatch; `map_type()` for hosted e
 - `Single Column Playlist` (7), `ELPlaylist` (1) → **native** grouped playlist
 - `Lyric Show` (4) → **native** lyrics panel
 - `Playlist switcher` (3) → **native** playlist/library tree
+- `Playlist manager` (new in Panels UI, no fooAvA usage) → **native** playlist manager (`src/panels/playlist_manager`)
 - `Album list` (3), `Graphical Browser` (3), `Chronflow` (1) → **native** album browser / cover flow
 - `Seek Panel` (1), `Volume Panel` (1) → **native** seek bar / volume
 - `Quick Search Toolbar` (1) → **native** quick search

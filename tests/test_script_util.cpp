@@ -137,6 +137,11 @@ TEST("map_type: legacy panel types") {
     CHECK(map_type("Library Filter") == nullptr);
     CHECK(panel_kind("Library Filter") == PanelKind::LibraryTree);
     CHECK_EQ(std::string(panel_kind_name(PanelKind::Biography)), std::string("Biography"));
+    CHECK(panel_kind("Playlist manager") == PanelKind::PlaylistManager);
+    CHECK(panel_kind("Playlist Manager") == PanelKind::PlaylistManager);
+    CHECK(map_type("Playlist manager") == nullptr);
+    CHECK(panel_kind("Playlist switcher") == PanelKind::LibraryTree);
+    CHECK_EQ(std::string(panel_kind_name(PanelKind::PlaylistManager)), std::string("Playlist Manager"));
     CHECK(map_type("Track Display") == nullptr);
     CHECK(map_type("Album list") == nullptr);
     CHECK(map_type("Chronflow") == nullptr);
