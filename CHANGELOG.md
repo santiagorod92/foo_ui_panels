@@ -6,8 +6,8 @@ GitHub release of each version has the downloadable `.fb2k-component`.
 ## [1.32.1](https://github.com/santiagorod92/foo_ui_panels/compare/v1.32.0...v1.32.1) (2026-12-16)
 
 ### Fixed
-- **No duplicate Navidrome albums with the server in the Media Library** (macOS, foobar2000 2.26.4
-  or newer, foo_navidrome 1.50 or newer): when the Media Library has a `navidrome://` folder, the
+- **No duplicate Navidrome albums with the server in the Media Library** (foobar2000 2.26.4 or newer,
+  foo_navidrome 1.50 or newer): when the Media Library has a `navidrome://` folder, the
   album browser, the playlist switcher panel and quick search take the server's songs from the
   Media Library only instead of also adding the server's own list, which showed every artist,
   album and song twice. Biography, lyrics and ratings keep asking the server.
