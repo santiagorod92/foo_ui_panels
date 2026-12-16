@@ -3,7 +3,7 @@
 All notable changes to foo_ui_panels (Panels UI, reborn). Versions are the `v*` git tags; the
 GitHub release of each version has the downloadable `.fb2k-component`.
 
-## [1.32.0](https://github.com/santiagorod92/foo_ui_panels/compare/v1.31.0...v1.32.0) (2026-12-14)
+## [1.32.0](https://github.com/santiagorod92/foo_ui_panels/compare/v1.31.0...v1.32.0) (2026-12-15)
 
 ### Highlights
 - A **Playlist manager** panel (`$panel(<n>,Playlist manager,…)`): foobar2000's own playlist
@@ -11,7 +11,9 @@ GitHub release of each version has the downloadable `.fb2k-component`.
   active playlist in bold. Click selects and double-click or Space activates. Rename happens in
   place with F2, or Enter on macOS. The **+** button makes a new playlist or a new autoplaylist,
   **−** removes the selected one, and **…** or right-click has Rename, Remove, Restore, Save and
-  Load. Thanks to @leoric for the contribution.
+  Load. Drag a separator in its header to resize a column, and right-click the header to show or
+  hide *Items*, *Duration* and *Total Size*; both are remembered per panel. Thanks to @leoric for
+  the contribution.
 
 ## [1.31.0](https://github.com/santiagorod92/foo_ui_panels/compare/v1.30.0...v1.31.0) (2026-12-11)
 

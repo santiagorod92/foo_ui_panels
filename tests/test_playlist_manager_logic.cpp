@@ -76,3 +76,106 @@ TEST("manager_menu_enabled: selection, locks, recycler, autoplaylist") {
     e = manager_menu_enabled(s);
     CHECK(e.rename); CHECK(!e.remove); CHECK(e.restore); CHECK(e.edit_autoplaylist);
 }
+
+TEST("manager widths: format/parse round trip and malformed input") {
+    ManagerWidths w; w.items = 50; w.duration = 110; w.size = 70;
+    const ManagerWidths r = parse_manager_widths(format_manager_widths(w));
+    CHECK_EQ(r.items, 50); CHECK_EQ(r.duration, 110); CHECK_EQ(r.size, 70);
+    for (const char* bad : { "", "1,2", "a,b,c", "10,20,30,40", "10,,30", "-5,20,30", "10 ,20,30" }) {
+        const ManagerWidths d = parse_manager_widths(bad);
+        CHECK_EQ(d.items, 64); CHECK_EQ(d.duration, 96); CHECK_EQ(d.size, 84);
+    }
+}
+
+TEST("manager widths: clamping keeps columns usable and Name at its minimum") {
+    ManagerWidths w; w.items = 5; w.duration = 500; w.size = 500;
+    ManagerWidths c = clamp_manager_widths(w, 400);
+    CHECK(c.items >= 36);
+    CHECK(c.duration >= 36 && c.size >= 36);
+    CHECK(c.items + c.duration + c.size + 60 <= 400);
+    const ManagerLayout l = manager_layout(400, w);
+    CHECK(l.name_w >= 60);
+    CHECK_EQ(l.size_x + l.size_w, 400);
+    c = clamp_manager_widths(ManagerWidths{}, 1000);
+    CHECK_EQ(c.items, 64); CHECK_EQ(c.duration, 96); CHECK_EQ(c.size, 84);
+}
+
+TEST("manager resize: separator drag widens leftwards, respects min and Name") {
+    const ManagerWidths w;
+    ManagerWidths r = resize_manager_column(w, ManagerColumn::Duration, w.duration, -20, 600);
+    CHECK_EQ(r.duration, 116); CHECK_EQ(r.items, 64); CHECK_EQ(r.size, 84);
+    r = resize_manager_column(w, ManagerColumn::Duration, w.duration, 30, 600);
+    CHECK_EQ(r.duration, 66);
+    r = resize_manager_column(w, ManagerColumn::Items, w.items, 500, 600);
+    CHECK_EQ(r.items, 36);
+    r = resize_manager_column(w, ManagerColumn::Size, w.size, -1000, 400);
+    CHECK_EQ(r.size, 400 - 60 - w.items - w.duration);
+    CHECK(manager_layout(400, r).name_w >= 60);
+}
+
+TEST("separator_at: finds each column's left edge within the slop") {
+    const ManagerLayout l = manager_layout(500);
+    CHECK(separator_at(l, l.items_x) == ManagerColumn::Items);
+    CHECK(separator_at(l, l.dur_x + 3) == ManagerColumn::Duration);
+    CHECK(separator_at(l, l.size_x - 4) == ManagerColumn::Size);
+    CHECK(separator_at(l, l.items_x - 20) == ManagerColumn::None);
+    CHECK(separator_at(l, 5) == ManagerColumn::None);
+}
+
+TEST("manager columns: toggle, format/parse, unknown input shows everything") {
+    ManagerColumns c;
+    CHECK(c.items && c.duration && c.size);
+    c = toggle_manager_column(c, ManagerColumn::Duration);
+    CHECK(c.items && !c.duration && c.size);
+    CHECK_EQ(format_manager_columns(c), std::string("items,size"));
+    const ManagerColumns r = parse_manager_columns("items,size");
+    CHECK(r.items && !r.duration && r.size);
+    const ManagerColumns none = parse_manager_columns(format_manager_columns(ManagerColumns{ false, false, false }));
+    CHECK(!none.items && !none.duration && !none.size);
+    CHECK_EQ(format_manager_columns(ManagerColumns{ false, false, false }), std::string("none"));
+    for (const char* all : { "", "bogus", "items,wat", "items,,size" }) {
+        const ManagerColumns d = parse_manager_columns(all);
+        CHECK(d.items && d.duration && d.size);
+    }
+    CHECK(manager_column_shown(c, ManagerColumn::None));
+    CHECK(!manager_column_shown(c, ManagerColumn::Duration));
+    c = toggle_manager_column(c, ManagerColumn::None);
+    CHECK(c.items && !c.duration && c.size);
+}
+
+TEST("manager layout with hidden columns: no width, Name takes the room, neighbours stay put") {
+    const ManagerWidths w;
+    ManagerColumns shown;
+    shown.duration = false;
+    ManagerLayout l = manager_layout(500, w, shown);
+    CHECK_EQ(l.dur_w, 0);
+    CHECK_EQ(l.items_w, 64);
+    CHECK_EQ(l.size_w, 84);
+    CHECK_EQ(l.size_x + l.size_w, 500);
+    CHECK_EQ(l.dur_x, l.size_x);
+    CHECK_EQ(l.name_w, 500 - 64 - 84);
+    l = manager_layout(500, w, ManagerColumns{ false, false, false });
+    CHECK_EQ(l.name_w, 500);
+    CHECK(separator_at(l, 500) == ManagerColumn::None);
+}
+
+TEST("separator_at ignores hidden columns even where they share a position") {
+    ManagerColumns shown;
+    shown.items = false;
+    const ManagerLayout l = manager_layout(500, ManagerWidths{}, shown);
+    CHECK_EQ(l.items_x, l.dur_x);
+    CHECK(separator_at(l, l.dur_x) == ManagerColumn::Duration);
+    CHECK(separator_at(l, l.size_x) == ManagerColumn::Size);
+}
+
+TEST("manager widths with hidden columns: they do not squeeze Name, and keep their width") {
+    ManagerWidths w; w.items = 300; w.duration = 300; w.size = 300;
+    ManagerColumns shown; shown.size = false;
+    const ManagerWidths c = clamp_manager_widths(w, 500, shown);
+    CHECK_EQ(c.items + c.duration + 60, 500);
+    CHECK_EQ(c.items, 300);
+    CHECK_EQ(c.duration, 140);
+    CHECK_EQ(c.size, 300);
+    const ManagerWidths r = resize_manager_column(ManagerWidths{}, ManagerColumn::Duration, 96, -1000, 400, shown);
+    CHECK_EQ(r.duration, 400 - 60 - 64);
+}

@@ -22,6 +22,7 @@ public:
     void on_wheel(int x, int y, float notches) override;
     void on_mouse_down(const ui::MouseEvent& e) override;
     void on_mouse_move(int x, int y, unsigned mods, bool left) override;
+    void on_mouse_up(const ui::MouseEvent& e) override;
     void on_mouse_leave() override;
     bool on_key_down(int key, unsigned mods) override;
     void on_timer(int id) override;
@@ -46,6 +47,10 @@ private:
 
     gfx::Color col(const char* role, gfx::Color def) const;
     gfx::FontSpec font(bool bold) const;
+    ManagerLayout layout_for(int width) const { return manager_layout(width, m_widths, m_shown); }
+    std::string widths_key() const { return "manager.widths." + m_name; }
+    std::string columns_key() const { return "manager.columns." + m_name; }
+    void header_menu(int x, int y);
     void schedule_refresh();
     void mark_dirty(size_t playlist);
     void refresh();
@@ -83,6 +88,11 @@ private:
     bool m_editHasGuid = false;
     std::string m_editOrigName;
     ToolbarHit m_hover = ToolbarHit::None;
+    ManagerWidths m_widths;
+    ManagerColumns m_shown;
+    ManagerColumn m_rsCol = ManagerColumn::None;
+    int m_rsX = 0, m_rsW = 0;
+    bool m_resizeCursor = false;
     EditEnd m_pendingEnd = EditEnd::None;
     bool m_refreshQueued = false, m_followActive = false;
 };
