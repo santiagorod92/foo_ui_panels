@@ -172,10 +172,10 @@ TEST("manager widths with hidden columns: they do not squeeze Name, and keep the
     ManagerWidths w; w.items = 300; w.duration = 300; w.size = 300;
     ManagerColumns shown; shown.size = false;
     const ManagerWidths c = clamp_manager_widths(w, 500, shown);
-    CHECK_EQ(c.items + c.duration + 60, 500);  // only the shown columns are squeezed
+    CHECK_EQ(c.items + c.duration + 60, 500);
     CHECK_EQ(c.items, 300);
     CHECK_EQ(c.duration, 140);
-    CHECK_EQ(c.size, 300);                     // the hidden one keeps its width
+    CHECK_EQ(c.size, 300);
     const ManagerWidths r = resize_manager_column(ManagerWidths{}, ManagerColumn::Duration, 96, -1000, 400, shown);
-    CHECK_EQ(r.duration, 400 - 60 - 64);       // the hidden Total Size column's 84 is not subtracted
+    CHECK_EQ(r.duration, 400 - 60 - 64);
 }

@@ -286,17 +286,17 @@ draws its minimize, maximize, restore, close, arrow and check glyphs as the matc
   rebuilt as a panel, with *Name*, *Items*, *Duration* and *Total Size* columns and the active
   playlist in bold. Drag a column separator in the header to resize that column (the Name column
   takes the rest; the widths are remembered per panel). Right-click the header to show or hide the
-  *Items*, *Duration* and *Total Size* columns. Click and the arrow keys only select; double-click or Space activates. Enter
-  renames on macOS (F2 everywhere; Enter activates on Windows), Delete removes (Backspace too on
-  macOS). Renaming happens in the name cell with the text selected, and stays tied to the playlist
-  you started on even if the list changes underneath. The **+** button asks whether to make a
-  *New Playlist* or a *New Autoplaylist…* (the autoplaylist starts with an empty query and opens
-  foobar2000's own autoplaylist editor straight away); **−** removes the selected playlist; **…**
-  and right-click (which acts on the clicked row without moving the selection) open *Rename*,
-  *Remove*, *New Playlist*, *New Autoplaylist…*, *Restore* (closed playlists), *Save All…*,
-  *Save…* and *Load…*. Autoplaylists also get *Edit Autoplaylist…*. Font: the skin's `lists`
-  font. Colours: `color.playlist_manager.background`, `text`, `text_secondary`, `lines`, `header`,
-  `selection`, `button`, `button_hover`, `edit_background`.
+  *Items*, *Duration* and *Total Size* columns. Click and the arrow keys only select; double-click
+  or Space activates. Enter renames on macOS (F2 everywhere; Enter activates on Windows), Delete
+  removes (Backspace too on macOS). Renaming happens in the name cell with the text selected, and
+  stays tied to the playlist you started on even if the list changes underneath. The **+** button
+  asks whether to make a *New Playlist* or a *New Autoplaylist…* (the autoplaylist starts with an
+  empty query and opens foobar2000's own autoplaylist editor straight away); **−** removes the
+  selected playlist; **…** and right-click (which acts on the clicked row without moving the
+  selection) open *Rename*, *Remove*, *New Playlist*, *New Autoplaylist…*, *Restore* (closed
+  playlists), *Save All…*, *Save…* and *Load…*. Autoplaylists also get *Edit Autoplaylist…*. Font:
+  the skin's `lists` font. Colours: `color.playlist_manager.background`, `text`, `text_secondary`,
+  `lines`, `header`, `selection`, `button`, `button_hover`, `edit_background`.
 - **Biography panel** (`$panel(<name>,Biography,…)`, also the old *Biography View*): the playing
   artist's photo, biography and Last.fm link, from your Navidrome server (see
   [Works with foo_navidrome](#works-with-foo_navidrome)); the mouse wheel scrolls it. Colours:

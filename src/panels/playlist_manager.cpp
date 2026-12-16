@@ -318,7 +318,6 @@ void PlaylistManager::on_mouse_move(int x, int y, unsigned, bool left) {
     if (hit != m_hover) { m_hover = hit; invalidate(); }
 }
 
-// Right-click on the header: show or hide the Items, Duration and Total Size columns.
 void PlaylistManager::header_menu(int x, int y) {
     struct Entry { ManagerColumn col; const char* label; };
     const Entry entries[] = { { ManagerColumn::Items, "Items" }, { ManagerColumn::Duration, "Duration" }, { ManagerColumn::Size, "Total Size" } };
@@ -341,6 +340,7 @@ void PlaylistManager::header_menu(int x, int y) {
 void PlaylistManager::on_mouse_up(const ui::MouseEvent& e) {
     if (e.button != ui::MouseButton::Left || m_rsCol == ManagerColumn::None) return;
     m_rsCol = ManagerColumn::None;
+    host()->capture_mouse(false);
     if (m_engine) m_engine->set_view_state(widths_key(), format_manager_widths(clamp_manager_widths(m_widths, host()->bounds().w, m_shown)));
 }
 
@@ -375,6 +375,7 @@ void PlaylistManager::on_mouse_down(const ui::MouseEvent& e) {
             m_rsCol = col;
             m_rsX = e.x;
             m_rsW = manager_column_width(clamp_manager_widths(m_widths, host()->bounds().w, m_shown), col);
+            host()->capture_mouse(true);
             return;
         }
     }

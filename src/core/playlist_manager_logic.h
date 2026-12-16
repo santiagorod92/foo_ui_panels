@@ -6,11 +6,8 @@ namespace pui {
 std::string format_playlist_duration(double seconds);
 std::string format_file_size(unsigned long long bytes);
 
-// Widths of the columns after the flexible Name column. They are anchored to the right edge, so a
-// column's left separator is the one that moves when it is resized.
 struct ManagerWidths { int items = 64, duration = 96, size = 84; };
 enum class ManagerColumn { None = 0, Items, Duration, Size };
-// Which of the optional columns are shown (Name is always shown).
 struct ManagerColumns { bool items = true, duration = true, size = true; };
 std::string format_manager_columns(const ManagerColumns& c);
 ManagerColumns parse_manager_columns(const std::string& s);

@@ -33,10 +33,6 @@ std::string format_file_size(unsigned long long bytes) {
     return buf;
 }
 
-int estimate_menu_height(int items, int separators) {
-    return items * 22 + separators * 9 + 10;
-}
-
 static const int kMinColumn = 36, kMinName = 60;
 
 bool manager_column_shown(const ManagerColumns& c, ManagerColumn which) {
@@ -50,8 +46,6 @@ ManagerColumns toggle_manager_column(ManagerColumns c, ManagerColumn which) {
     return c;
 }
 
-// Saved as the names of the shown columns; "none" means only Name, and an empty string (nothing
-// saved yet) means all of them.
 std::string format_manager_columns(const ManagerColumns& c) {
     std::string out;
     auto add = [&](bool on, const char* name) { if (on) { if (!out.empty()) out += ","; out += name; } };
