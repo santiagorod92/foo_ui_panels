@@ -74,6 +74,10 @@ gfx::Color PlaylistManager::col(const char* role, gfx::Color def) const {
 
 void PlaylistManager::on_attached() {
     m_events = std::make_unique<Events>(this);
+    if (m_engine) {
+        m_widths = parse_manager_widths(m_engine->view_state(widths_key()));
+        m_shown = parse_manager_columns(m_engine->view_state(columns_key()));
+    }
     const t_size active = playlist_manager::get()->get_active_playlist();
     m_sel = active == pfc_infinite ? -1 : (int)active;
     m_followActive = true;
@@ -178,7 +182,7 @@ void PlaylistManager::refresh() {
         m_followActive = false;
         const t_size active = pm->get_active_playlist();
         if (active != pfc_infinite && host()) {
-            const ManagerLayout l = manager_layout(0);
+            const ManagerLayout l = layout_for(0);
             m_scroll = scroll_into_view(m_scroll, (int)active * l.row_h, ((int)active + 1) * l.row_h, l.list_h(host()->bounds().h));
             clamp_scroll();
         }
@@ -187,32 +191,32 @@ void PlaylistManager::refresh() {
 }
 
 gfx::Rect PlaylistManager::row_rect(int index) const {
-    const ManagerLayout l = manager_layout(host() ? host()->bounds().w : 0);
+    const ManagerLayout l = layout_for(host() ? host()->bounds().w : 0);
     return gfx::Rect{ 0, l.list_top() + index * l.row_h - m_scroll, host() ? host()->bounds().w : 0, l.row_h };
 }
 
 gfx::Rect PlaylistManager::edit_rect(int index) const {
-    const ManagerLayout l = manager_layout(host() ? host()->bounds().w : 0);
+    const ManagerLayout l = layout_for(host() ? host()->bounds().w : 0);
     const gfx::Rect r = row_rect(index);
     return gfx::Rect{ l.name_x + 2, r.y + 1, std::max(10, l.name_w - 4), std::max(10, r.h - 2) };
 }
 
 int PlaylistManager::row_at(int y) const {
-    const ManagerLayout l = manager_layout(0);
+    const ManagerLayout l = layout_for(0);
     const int h = host() ? host()->bounds().h : 0;
     if (y < l.list_top() || y >= l.list_top() + l.list_h(h)) return -1;
     return fixed_row_at(y - l.list_top(), m_scroll, l.row_h, (int)m_rows.size());
 }
 
 void PlaylistManager::clamp_scroll() {
-    const ManagerLayout l = manager_layout(0);
+    const ManagerLayout l = layout_for(0);
     const int h = host() ? host()->bounds().h : 0;
     m_scroll = pui::clamp_scroll(m_scroll, (int)m_rows.size() * l.row_h, l.list_h(h));
 }
 
 void PlaylistManager::paint(gfx::Canvas& cv) {
     const int W = cv.width(), H = cv.height();
-    const ManagerLayout l = manager_layout(W);
+    const ManagerLayout l = layout_for(W);
     const gfx::Color bg = col("background", gfx::Color(20, 21, 26));
     const gfx::Color text = col("text", gfx::Color(228, 231, 240));
     const gfx::Color dim = col("text_secondary", gfx::Color(140, 146, 160));
@@ -236,9 +240,9 @@ void PlaylistManager::paint(gfx::Canvas& cv) {
         if (i == m_menuRow && i != m_sel) cv.frame_rect(gfx::Rect{ rr.x + 1, rr.y, rr.w - 2, rr.h }, accent);
         cv.set_font(font((t_size)i == active));
         cv.draw_text(row.name, gfx::Rect{ l.name_x + kPad, rr.y, l.name_w - kPad - 4, rr.h }, flags, text);
-        cv.draw_text(std::to_string(row.items), gfx::Rect{ l.items_x + 4, rr.y, l.items_w - 4, rr.h }, flags, text);
-        cv.draw_text(format_playlist_duration(row.seconds), gfx::Rect{ l.dur_x + 4, rr.y, l.dur_w - 4, rr.h }, flags, text);
-        cv.draw_text(format_file_size(row.bytes), gfx::Rect{ l.size_x + 4, rr.y, l.size_w - 8, rr.h }, flags, text);
+        if (m_shown.items) cv.draw_text(std::to_string(row.items), gfx::Rect{ l.items_x + 4, rr.y, l.items_w - 4, rr.h }, flags, text);
+        if (m_shown.duration) cv.draw_text(format_playlist_duration(row.seconds), gfx::Rect{ l.dur_x + 4, rr.y, l.dur_w - 4, rr.h }, flags, text);
+        if (m_shown.size) cv.draw_text(format_file_size(row.bytes), gfx::Rect{ l.size_x + 4, rr.y, l.size_w - 8, rr.h }, flags, text);
     }
     cv.pop_clip();
 
@@ -246,11 +250,13 @@ void PlaylistManager::paint(gfx::Canvas& cv) {
     cv.set_font(font(false));
     const int hflags = gfx::kSingleLine | gfx::kVCenter;
     cv.draw_text(tr("Name"), gfx::Rect{ l.name_x + kPad, 0, l.name_w - kPad, l.header_h }, hflags, text);
-    cv.draw_text(tr("Items"), gfx::Rect{ l.items_x + 4, 0, l.items_w - 4, l.header_h }, hflags, text);
-    cv.draw_text(tr("Duration"), gfx::Rect{ l.dur_x + 4, 0, l.dur_w - 4, l.header_h }, hflags, text);
-    cv.draw_text(tr("Total Size"), gfx::Rect{ l.size_x + 4, 0, l.size_w - 4, l.header_h }, hflags, text);
+    if (m_shown.items) cv.draw_text(tr("Items"), gfx::Rect{ l.items_x + 4, 0, l.items_w - 4, l.header_h }, hflags, text);
+    if (m_shown.duration) cv.draw_text(tr("Duration"), gfx::Rect{ l.dur_x + 4, 0, l.dur_w - 4, l.header_h }, hflags, text);
+    if (m_shown.size) cv.draw_text(tr("Total Size"), gfx::Rect{ l.size_x + 4, 0, l.size_w - 4, l.header_h }, hflags, text);
     cv.line(0, l.header_h - 1, W, l.header_h - 1, lines);
-    for (int x : { l.items_x, l.dur_x, l.size_x }) cv.line(x, 3, x, l.header_h - 4, lines);
+    if (m_shown.items) cv.line(l.items_x, 3, l.items_x, l.header_h - 4, lines);
+    if (m_shown.duration) cv.line(l.dur_x, 3, l.dur_x, l.header_h - 4, lines);
+    if (m_shown.size) cv.line(l.size_x, 3, l.size_x, l.header_h - 4, lines);
 
     const ScrollThumb th = scroll_thumb(m_scroll, (int)m_rows.size() * l.row_h, l.list_h(H));
     if (th.visible) cv.fill_rect_alpha(gfx::Rect{ W - 5, l.list_top() + th.y, 4, th.h }, lines, 220);
@@ -287,20 +293,59 @@ void PlaylistManager::paint(gfx::Canvas& cv) {
 }
 
 void PlaylistManager::on_wheel(int, int, float notches) {
-    const ManagerLayout l = manager_layout(0);
+    const ManagerLayout l = layout_for(0);
     m_scroll -= (int)(notches * l.row_h * 3);
     clamp_scroll();
     invalidate();
 }
 
-void PlaylistManager::on_mouse_move(int x, int y, unsigned, bool) {
-    const ManagerLayout l = manager_layout(host()->bounds().w);
+void PlaylistManager::on_mouse_move(int x, int y, unsigned, bool left) {
+    const int W = host()->bounds().w;
+    const ManagerLayout l = layout_for(W);
+    if (m_rsCol != ManagerColumn::None && left) {
+        m_widths = resize_manager_column(clamp_manager_widths(m_widths, W, m_shown), m_rsCol, m_rsW, x - m_rsX, W, m_shown);
+        if (m_edit && m_editIndex >= 0) m_edit->set_bounds(edit_rect(m_editIndex));
+        invalidate();
+        return;
+    }
+    const bool overSep = y >= 0 && y < l.header_h && separator_at(l, x) != ManagerColumn::None;
+    if (overSep != m_resizeCursor) {
+        m_resizeCursor = overSep;
+        host()->set_cursor(overSep ? ui::Cursor::ResizeH : ui::Cursor::Arrow);
+    }
     const ToolbarButtons t = manager_toolbar(host()->bounds().w, host()->bounds().h, l);
     const ToolbarHit hit = toolbar_hit(t, x, y);
     if (hit != m_hover) { m_hover = hit; invalidate(); }
 }
 
+void PlaylistManager::header_menu(int x, int y) {
+    struct Entry { ManagerColumn col; const char* label; };
+    const Entry entries[] = { { ManagerColumn::Items, "Items" }, { ManagerColumn::Duration, "Duration" }, { ManagerColumn::Size, "Total Size" } };
+    ui::Menu menu;
+    for (int i = 0; i < 3; ++i) {
+        ui::MenuItem m;
+        m.label = tr(entries[i].label);
+        m.id = i + 1;
+        m.checked = manager_column_shown(m_shown, entries[i].col);
+        menu.push_back(m);
+    }
+    const int id = ui::popup_menu(host(), x, y, menu);
+    if (id < 1 || id > 3) return;
+    m_shown = toggle_manager_column(m_shown, entries[id - 1].col);
+    if (m_engine) m_engine->set_view_state(columns_key(), format_manager_columns(m_shown));
+    if (m_edit && m_editIndex >= 0) m_edit->set_bounds(edit_rect(m_editIndex));
+    invalidate();
+}
+
+void PlaylistManager::on_mouse_up(const ui::MouseEvent& e) {
+    if (e.button != ui::MouseButton::Left || m_rsCol == ManagerColumn::None) return;
+    m_rsCol = ManagerColumn::None;
+    host()->capture_mouse(false);
+    if (m_engine) m_engine->set_view_state(widths_key(), format_manager_widths(clamp_manager_widths(m_widths, host()->bounds().w, m_shown)));
+}
+
 void PlaylistManager::on_mouse_leave() {
+    if (m_resizeCursor && m_rsCol == ManagerColumn::None) { m_resizeCursor = false; host()->set_cursor(ui::Cursor::Arrow); }
     if (m_hover != ToolbarHit::None) { m_hover = ToolbarHit::None; invalidate(); }
 }
 
@@ -308,7 +353,7 @@ void PlaylistManager::select(int index) {
     if (m_rows.empty()) return;
     index = std::max(0, std::min((int)m_rows.size() - 1, index));
     m_sel = index;
-    const ManagerLayout l = manager_layout(0);
+    const ManagerLayout l = layout_for(0);
     const int h = host()->bounds().h;
     m_scroll = scroll_into_view(m_scroll, index * l.row_h, (index + 1) * l.row_h, l.list_h(h));
     clamp_scroll();
@@ -322,8 +367,18 @@ void PlaylistManager::activate_selected() {
 void PlaylistManager::on_mouse_down(const ui::MouseEvent& e) {
     host()->focus();
     if (m_editIndex >= 0) finish_edit(EditEnd::Commit);
-    const ManagerLayout l = manager_layout(host()->bounds().w);
+    const ManagerLayout l = layout_for(host()->bounds().w);
     const ToolbarButtons t = manager_toolbar(host()->bounds().w, host()->bounds().h, l);
+    if (e.button == ui::MouseButton::Left && e.y < l.header_h) {
+        const ManagerColumn col = separator_at(l, e.x);
+        if (col != ManagerColumn::None) {
+            m_rsCol = col;
+            m_rsX = e.x;
+            m_rsW = manager_column_width(clamp_manager_widths(m_widths, host()->bounds().w, m_shown), col);
+            host()->capture_mouse(true);
+            return;
+        }
+    }
     if (e.button == ui::MouseButton::Left) {
         switch (toolbar_hit(t, e.x, e.y)) {
         case ToolbarHit::Plus: plus_menu(t); return;
@@ -332,6 +387,7 @@ void PlaylistManager::on_mouse_down(const ui::MouseEvent& e) {
         case ToolbarHit::None: break;
         }
     }
+    if (e.button == ui::MouseButton::Right && e.y < l.header_h) { header_menu(e.x, e.y); return; }
     const int row = row_at(e.y);
     if (e.button == ui::MouseButton::Right) {
         more_menu(e.x, e.y, row >= 0 ? row : kNoTarget, false);
@@ -345,7 +401,7 @@ void PlaylistManager::on_mouse_down(const ui::MouseEvent& e) {
 bool PlaylistManager::on_key_down(int key, unsigned) {
     if (m_editIndex >= 0) return false;
     if (key == ui::kKeyF5) { refresh(); return true; }
-    const ManagerLayout l = manager_layout(0);
+    const ManagerLayout l = layout_for(0);
     const int page = std::max(1, l.list_h(host()->bounds().h) / l.row_h - 1);
     const int to = list_nav(key, m_sel, (int)m_rows.size(), page);
     if (to >= 0) { select(to); return true; }
