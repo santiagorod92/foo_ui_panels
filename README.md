@@ -310,7 +310,9 @@ draws its minimize, maximize, restore, close, arrow and check glyphs as the matc
   and columns, like the Default UI's. Right-click the header to show or hide columns or reset them,
   drag a header to move it, drag a separator to resize, click a header to sort; the choice is
   remembered. The columns come from `table.columns` / `table.column.<n>` (see
-  [Skin configuration](#skin-configuration)).
+  [Skin configuration](#skin-configuration)). With a Playlist Manager in the layout, the table
+  shows the playlist selected there, without activating it; activating a playlist (also from Search
+  or the Album Browser) selects the active one in the Playlist Manager and shows it in the table.
 - Buttons with the action `Playback/Now playing` (or `View/Show now playing`) select the playing
   track in its playlist, switching to that playlist if needed, and scroll the playlist to it. A
   button action can run several actions separated by `;`, as `command.<label>` does.

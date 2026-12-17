@@ -29,6 +29,8 @@ public:
     void on_visibility(bool shown) override;
     void on_destroy() override;
 
+    void show_activated(size_t playlist);
+
 private:
     struct Row {
         std::string name;

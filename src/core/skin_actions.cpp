@@ -5,6 +5,7 @@
 #include "navidrome_rating_api.h"
 #include "js_panel_api.h"
 #include "ui_settings.h"
+#include "../panels/playlist_manager.h"
 #include "../panels/popup.h"
 #include "prefs_model.h"
 #include "prefs_store.h"
@@ -33,13 +34,41 @@ private:
     pfc::string8 m_field, m_value;
 };
 
-void SkinEngine::add_files(const std::vector<std::string>& paths, t_size at) {
+t_size SkinEngine::selected_playlist() const {
+    return m_selectedPlaylist ? playlist_manager_v5::get()->find_playlist_by_guid(*m_selectedPlaylist) : pfc_infinite;
+}
+
+t_size SkinEngine::shown_playlist() const {
+    const t_size i = selected_playlist();
+    return i != pfc_infinite ? i : playlist_manager::get()->get_active_playlist();
+}
+
+void SkinEngine::select_playlist(t_size index, const void* owner) {
+    m_selectionOwner = owner;
+    auto pm = playlist_manager_v5::get();
+    std::optional<GUID> g;
+    if (index < pm->get_playlist_count()) g = pm->playlist_get_guid(index);
+    if (g == m_selectedPlaylist) return;
+    m_selectedPlaylist = g;
+    repaint_all();
+}
+
+void SkinEngine::activate_playlist(t_size index) {
+    follow_active_playlist();
+    playlist_manager::get()->set_active_playlist(index);
+    for (auto& [name, slot] : m_panels)
+        if (slot.kind == PanelKind::PlaylistManager) static_cast<PlaylistManager*>(slot.view.get())->show_activated(index);
+    repaint_all();
+}
+
+void SkinEngine::add_files(const std::vector<std::string>& paths, t_size at, const GUID& into) {
     if (paths.empty()) return;
     pfc::list_t<const char*> urls;
     for (auto& p : paths) urls.add_item(p.c_str());
-    auto notify = process_locations_notify::create([at](metadb_handle_list_cref items) {
+    auto notify = process_locations_notify::create([at, into](metadb_handle_list_cref items) {
         auto pm = playlist_manager::get();
-        t_size pl = pm->get_active_playlist();
+        t_size pl = into == pfc::guid_null ? pfc_infinite : playlist_manager_v5::get()->find_playlist_by_guid(into);
+        if (pl == pfc_infinite) pl = pm->get_active_playlist();
         if (pl == pfc_infinite) { pl = pm->create_playlist_autoname(); pm->set_active_playlist(pl); }
         const t_size n = pm->playlist_get_item_count(pl);
         const t_size base = (at == pfc_infinite || at > n) ? n : at;
@@ -154,7 +183,7 @@ bool SkinEngine::run_button_action(const std::string& action) {
                 }
             }
             if (pl != pfc_infinite && idx != pfc_infinite) {
-                if (pm->get_active_playlist() != pl) pm->set_active_playlist(pl);
+                activate_playlist(pl);
                 pm->playlist_clear_selection(pl);
                 pm->playlist_set_selection_single(pl, idx, true);
                 pm->playlist_set_focus_item(pl, idx);
@@ -390,7 +419,7 @@ bool SkinEngine::run_button_action(const std::string& action) {
             t_size cur = pm->get_active_playlist();
             if (cur == pfc_infinite) cur = 0;
             else cur = (a == "Next playlist") ? (cur + 1) % n : (cur + n - 1) % n;
-            pm->set_active_playlist(cur);
+            activate_playlist(cur);
         }
         repaint_all();
         return true;
@@ -405,7 +434,7 @@ bool SkinEngine::run_button_action(const std::string& action) {
             m.push_back(it);
         }
         int cmd = m_main ? ui::popup_menu_at_cursor(*m_main, m) : 0;
-        if (cmd > 0 && (t_size)cmd <= n) pm->set_active_playlist((t_size)cmd - 1);
+        if (cmd > 0 && (t_size)cmd <= n) activate_playlist((t_size)cmd - 1);
         repaint_all();
         return true;
     }

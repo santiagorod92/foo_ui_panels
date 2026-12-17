@@ -457,7 +457,8 @@ void AlbumList::play_group(int idx) {
     pm->playlist_remove_items(target, bit_array_true());
     metadb_handle_list list; for (auto& h : m_groups[idx].items) list.add_item(h);
     pm->playlist_insert_items(target, 0, list, bit_array_true());
-    pm->set_active_playlist(target);
+    if (m_engine) m_engine->activate_playlist(target);
+    else pm->set_active_playlist(target);
     pm->playlist_execute_default_action(target, 0);
 }
 

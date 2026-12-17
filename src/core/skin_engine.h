@@ -19,6 +19,7 @@
 #include <set>
 #include <string>
 #include <memory>
+#include <optional>
 
 namespace pui {
 
@@ -107,7 +108,14 @@ public:
 
     void show_tray_menu();
 
-    static void add_files(const std::vector<std::string>& paths, t_size at = pfc_infinite);
+    static void add_files(const std::vector<std::string>& paths, t_size at = pfc_infinite, const GUID& into = pfc::guid_null);
+
+    t_size selected_playlist() const;
+    t_size shown_playlist() const;
+    void select_playlist(t_size index, const void* owner);
+    bool owns_selection(const void* owner) const { return m_selectedPlaylist && m_selectionOwner == owner; }
+    void follow_active_playlist() { m_selectedPlaylist.reset(); }
+    void activate_playlist(t_size index);
 
     bool theme_color(gfx::Color& out) const;
 
@@ -256,6 +264,8 @@ private:
     std::string first_run_setup(const std::string& dir);
     void apply_skin_choice(PrefsModel& prefs);
     ui::MainWindow* m_main = nullptr;
+    std::optional<GUID> m_selectedPlaylist;
+    const void* m_selectionOwner = nullptr;
     service_ptr_t<titleformat_object> m_script;
     ScriptState m_st;
     std::map<std::string, service_ptr_t<titleformat_object>> m_evalcache;
