@@ -110,6 +110,7 @@ public:
 
     static void add_files(const std::vector<std::string>& paths, t_size at = pfc_infinite, const GUID& into = pfc::guid_null);
 
+    t_size selected_playlist() const;
     t_size shown_playlist() const;
     void select_playlist(t_size index, const void* owner);
     bool owns_selection(const void* owner) const { return m_selectedPlaylist && m_selectionOwner == owner; }

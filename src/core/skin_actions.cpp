@@ -34,12 +34,13 @@ private:
     pfc::string8 m_field, m_value;
 };
 
+t_size SkinEngine::selected_playlist() const {
+    return m_selectedPlaylist ? playlist_manager_v5::get()->find_playlist_by_guid(*m_selectedPlaylist) : pfc_infinite;
+}
+
 t_size SkinEngine::shown_playlist() const {
-    if (m_selectedPlaylist) {
-        const t_size i = playlist_manager_v5::get()->find_playlist_by_guid(*m_selectedPlaylist);
-        if (i != pfc_infinite) return i;
-    }
-    return playlist_manager::get()->get_active_playlist();
+    const t_size i = selected_playlist();
+    return i != pfc_infinite ? i : playlist_manager::get()->get_active_playlist();
 }
 
 void SkinEngine::select_playlist(t_size index, const void* owner) {

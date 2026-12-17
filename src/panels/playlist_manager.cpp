@@ -182,8 +182,15 @@ void PlaylistManager::refresh() {
     m_dirty.clear();
     m_dirtyAll = false;
 
+    if (m_engine && m_engine->owns_selection(this)) {
+        t_size i = m_engine->selected_playlist();
+        if (i == pfc_infinite) {
+            m_engine->follow_active_playlist();
+            i = pm->get_active_playlist();
+        }
+        m_sel = i == pfc_infinite ? -1 : (int)i;
+    }
     if (m_sel >= (int)m_rows.size()) m_sel = (int)m_rows.size() - 1;
-    if (m_engine && m_engine->owns_selection(this)) m_engine->select_playlist((t_size)m_sel, this);
     if (m_editIndex >= 0) {
         const int idx = edit_target();
         if (idx < 0) { m_edit.reset(); m_editIndex = -1; }
