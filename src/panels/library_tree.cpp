@@ -355,7 +355,8 @@ void LibraryTree::play_album(const Album& al, bool replace, int start) {
         if (target == pfc_infinite) return;
         pm->playlist_remove_items(target, bit_array_true());
         pm->playlist_insert_items(target, 0, list, bit_array_true());
-        pm->set_active_playlist(target);
+        if (m_engine) m_engine->activate_playlist(target);
+        else pm->set_active_playlist(target);
         pm->playlist_execute_default_action(target, (t_size)std::max(0, start));
     } else {
         pm->activeplaylist_add_items(list, bit_array_false());
@@ -373,6 +374,7 @@ void LibraryTree::play_artist(const Artist& ar, bool replace) {
     if (!list.get_count()) return;
     auto pm = playlist_manager::get();
     if (replace) {
+        if (m_engine) m_engine->activate_playlist(pm->get_active_playlist());
         pm->activeplaylist_clear();
         pm->activeplaylist_add_items(list, bit_array_false());
         pm->playlist_execute_default_action(pm->get_active_playlist(), 0);
@@ -385,8 +387,8 @@ void LibraryTree::activate(int item) {
     else if (n.kind == kTrack) play_album(m_artists[n.a].albums[n.b], true, n.c);
     else if (n.kind == kArtist) play_artist(m_artists[n.a], true);
     else if (n.kind == kPlaylist) {
-        playlist_manager::get()->set_active_playlist((t_size)n.a);
-        if (m_engine) m_engine->repaint_all();
+        if (m_engine) m_engine->activate_playlist((t_size)n.a);
+        else playlist_manager::get()->set_active_playlist((t_size)n.a);
     }
 }
 

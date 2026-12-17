@@ -42,7 +42,10 @@ struct PlaylistManager::Events : playlist_callback_impl_base {
     void on_items_removed(t_size p, const bit_array&, t_size, t_size) override { m_v->mark_dirty(p); }
     void on_items_modified(t_size p, const bit_array&) override { m_v->mark_dirty(p); }
     void on_items_replaced(t_size p, const bit_array&, const pfc::list_base_const_t<t_on_items_replaced_entry>&) override { m_v->mark_dirty(p); }
-    void on_playlist_activate(t_size, t_size) override { m_v->m_followActive = true; m_v->schedule_refresh(); }
+    void on_playlist_activate(t_size, t_size now) override {
+        if (m_v->m_engine) m_v->m_engine->follow_active_playlist();
+        m_v->show_activated(now);
+    }
     void on_playlist_created(t_size, const char*, t_size) override { m_v->schedule_refresh(); }
     void on_playlists_reorder(const t_size*, t_size) override { m_v->schedule_refresh(); }
     void on_playlists_removed(const bit_array&, t_size, t_size) override { m_v->schedule_refresh(); }
@@ -87,6 +90,7 @@ void PlaylistManager::on_attached() {
 
 void PlaylistManager::on_destroy() {
     m_events.reset();
+    if (m_engine && m_engine->owns_selection(this)) m_engine->follow_active_playlist();
     m_edit.reset();
     m_editIndex = -1;
     if (host()) { host()->kill_timer(kTimerRefresh); host()->kill_timer(kTimerEnd); }
@@ -106,6 +110,13 @@ void PlaylistManager::schedule_refresh() {
     if (m_refreshQueued || !host()) return;
     m_refreshQueued = true;
     host()->set_timer(kTimerRefresh, 120);
+}
+
+void PlaylistManager::show_activated(size_t playlist) {
+    m_sel = playlist == pfc_infinite ? -1 : (int)playlist;
+    m_followActive = true;
+    invalidate();
+    schedule_refresh();
 }
 
 void PlaylistManager::mark_dirty(size_t playlist) {
@@ -172,6 +183,7 @@ void PlaylistManager::refresh() {
     m_dirtyAll = false;
 
     if (m_sel >= (int)m_rows.size()) m_sel = (int)m_rows.size() - 1;
+    if (m_engine && m_engine->owns_selection(this)) m_engine->select_playlist((t_size)m_sel, this);
     if (m_editIndex >= 0) {
         const int idx = edit_target();
         if (idx < 0) { m_edit.reset(); m_editIndex = -1; }
@@ -353,6 +365,7 @@ void PlaylistManager::select(int index) {
     if (m_rows.empty()) return;
     index = std::max(0, std::min((int)m_rows.size() - 1, index));
     m_sel = index;
+    if (m_engine) m_engine->select_playlist((t_size)index, this);
     const ManagerLayout l = layout_for(0);
     const int h = host()->bounds().h;
     m_scroll = scroll_into_view(m_scroll, index * l.row_h, (index + 1) * l.row_h, l.list_h(h));

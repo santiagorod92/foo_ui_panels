@@ -103,8 +103,8 @@ void QuickSearch::run_search() {
     if (resultsIdx == pfc_infinite) return;
     pm->playlist_clear(resultsIdx);
     pm->playlist_add_items(resultsIdx, hits, bit_array_false());
-    pm->set_active_playlist(resultsIdx);
-    if (m_engine) m_engine->repaint_all();
+    if (m_engine) m_engine->activate_playlist(resultsIdx);
+    else pm->set_active_playlist(resultsIdx);
     search_server(query);
 }
 

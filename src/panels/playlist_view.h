@@ -41,6 +41,7 @@ private:
     void move_focus(int idx, unsigned mods);
     bool find_as_you_type(int key);
     void finish_drag(int y);
+    void cancel_drag();
     int  header_h() const;
     int  view_h() const;
     void paint_header(gfx::Canvas& cv, gfx::Color hl);
@@ -58,20 +59,25 @@ private:
     std::map<std::string, service_ptr_t<titleformat_object>> m_scripts;
 
     const GroupedRows& layout();
-    struct Events : playlist_callback_single_impl_base {
+    t_size shown_playlist() const;
+    t_size sync_playlist();
+    struct Events : playlist_callback_impl_base {
         explicit Events(PlaylistView* v);
         PlaylistView* m_v;
+        bool mine(t_size p) const { return p == m_v->shown_playlist(); }
         void changed() { m_v->m_dirty = true; m_v->invalidate(); }
         void unsorted() { if (!m_v->m_sorting) m_v->m_sort = SortState{}; }
-        void on_items_added(t_size, metadb_handle_list_cref, const bit_array&) override { unsorted(); changed(); }
-        void on_items_reordered(const t_size*, t_size) override { unsorted(); changed(); }
-        void on_items_removed(const bit_array&, t_size, t_size) override { m_v->m_anchor = -1; changed(); }
-        void on_items_modified(const bit_array&) override { changed(); }
-        void on_items_replaced(const bit_array&, const pfc::list_base_const_t<playlist_callback::t_on_items_replaced_entry>&) override { changed(); }
-        void on_playlist_switch() override { m_v->m_restoreScroll = true; m_v->m_anchor = -1; m_v->m_sort = SortState{}; changed(); }
-        void on_items_selection_change(const bit_array&, const bit_array&) override { m_v->invalidate(); }
-        void on_item_focus_change(t_size, t_size) override { m_v->invalidate(); }
-        void on_item_ensure_visible(t_size idx) override { m_v->ensure_visible((int)idx); }
+        void on_items_added(t_size p, t_size, metadb_handle_list_cref, const bit_array&) override { if (mine(p)) { unsorted(); changed(); } }
+        void on_items_reordered(t_size p, const t_size*, t_size) override { if (mine(p)) { unsorted(); changed(); } }
+        void on_items_removed(t_size p, const bit_array&, t_size, t_size) override { if (mine(p)) { m_v->m_anchor = -1; changed(); } }
+        void on_items_modified(t_size p, const bit_array&) override { if (mine(p)) changed(); }
+        void on_items_replaced(t_size p, const bit_array&, const pfc::list_base_const_t<t_on_items_replaced_entry>&) override { if (mine(p)) changed(); }
+        void on_playlist_activate(t_size, t_size) override { changed(); }
+        void on_playlists_reorder(const t_size*, t_size) override { changed(); }
+        void on_playlists_removed(const bit_array&, t_size, t_size) override { changed(); }
+        void on_items_selection_change(t_size p, const bit_array&, const bit_array&) override { if (mine(p)) m_v->invalidate(); }
+        void on_item_focus_change(t_size p, t_size, t_size) override { if (mine(p)) m_v->invalidate(); }
+        void on_item_ensure_visible(t_size p, t_size idx) override { if (mine(p)) m_v->ensure_visible((int)idx); }
     };
 
     SkinEngine* m_engine = nullptr;
@@ -81,6 +87,7 @@ private:
     GroupedRows m_layout{ 46, 19 };
     static constexpr int kTableRowH = 22, kTableHeaderH = 24;
     bool m_dirty = true;
+    GUID m_shownGuid = {};
     int m_scroll = 0;
     bool m_restoreScroll = true;
     int m_savedScroll = -1;
