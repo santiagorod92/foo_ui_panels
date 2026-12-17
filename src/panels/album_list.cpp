@@ -149,6 +149,10 @@ void AlbumList::start_remote_load() {
     m_cover_failed.clear();
     auto api = navidrome_library();
     if (api.is_empty()) return;
+    if (media_library_has_navidrome()) {
+        log::info("navidrome", "album list: the media library has a Navidrome folder, server albums not added");
+        return;
+    }
     if (!api->is_configured()) { m_remote_err = tr("Navidrome is not configured (Preferences > Tools > Navidrome)."); return; }
     m_remote_loading = true;
     const unsigned gen = m_gen;

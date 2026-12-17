@@ -110,7 +110,7 @@ void QuickSearch::run_search() {
 
 void QuickSearch::search_server(const std::string& query) {
     auto api = navidrome_library_as<navidrome::navidrome_library_api_v4>();
-    if (api.is_empty()) return;
+    if (api.is_empty() || media_library_has_navidrome()) return;
     const unsigned gen = m_gen;
     auto alive = m_alive;
     auto abort = std::make_shared<shared_abort>();

@@ -447,6 +447,12 @@ own):
   highlight like a local `.lrc`), looked up as soon as the track plays — no need to turn on
   online search. When the server has none, lrclib.net is tried if online search is on, or from
   the panel's "Search online" link.
+- **Server in the Media Library (foobar2000 2.26.4 or newer)**: when the Media Library has a
+  `navidrome://` folder (added with foo_navidrome 1.50 or newer through the Media Library's
+  network location dialog), the server's songs are already library tracks, so the album browser,
+  the playlist switcher panel and quick search take them from the Media Library only and stop
+  adding the server's own list: one source, no duplicates. Biography, lyrics and ratings keep
+  asking the server. A view opened before the library finished loading catches up with F5.
 
 ## AI assistants (MCP)
 

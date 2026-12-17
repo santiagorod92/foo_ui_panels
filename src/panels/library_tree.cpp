@@ -81,6 +81,10 @@ void LibraryTree::start_remote_load() {
     m_remote_err.clear(); m_remote_loading = false;
     auto api = navidrome_library();
     if (api.is_empty()) return;
+    if (media_library_has_navidrome()) {
+        log::info("navidrome", "library tree: the media library has a Navidrome folder, server albums not added");
+        return;
+    }
     if (!api->is_configured()) return;
     m_remote_loading = true;
     const unsigned gen = m_gen;
