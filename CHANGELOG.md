@@ -3,6 +3,14 @@
 All notable changes to foo_ui_panels (Panels UI, reborn). Versions are the `v*` git tags; the
 GitHub release of each version has the downloadable `.fb2k-component`.
 
+## [1.33.0](https://github.com/santiagorod92/foo_ui_panels/compare/v1.32.1...v1.33.0) (2026-12-17)
+
+### Changed
+- **The Table Playlist follows the Playlist manager without switching playlists**: with a
+  Playlist manager in the layout, clicking a playlist there shows it in the table without making
+  it the active one. Activating a playlist (double-click or Space in the manager, Search or the
+  Album Browser) still selects it in the manager and shows it in the table. Thanks to @leoric for the contribution.
+
 ## [1.32.1](https://github.com/santiagorod92/foo_ui_panels/compare/v1.32.0...v1.32.1) (2026-12-16)
 
 ### Fixed
