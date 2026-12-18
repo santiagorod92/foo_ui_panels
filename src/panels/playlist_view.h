@@ -14,7 +14,8 @@ class SkinEngine;
 
 class PlaylistView : public ui::View {
 public:
-    explicit PlaylistView(SkinEngine* engine, bool table = false) : m_engine(engine), m_table(table) {}
+    explicit PlaylistView(SkinEngine* engine, bool table = false, std::string name = {})
+        : m_engine(engine), m_table(table), m_name(std::move(name)) {}
 
     void on_attached() override;
     void paint(gfx::Canvas& cv) override;
@@ -61,6 +62,7 @@ private:
 
     const GroupedRows& layout();
     t_size shown_playlist() const;
+    void refresh_follow();
     t_size sync_playlist();
     struct Events : playlist_callback_impl_base {
         explicit Events(PlaylistView* v);
@@ -83,6 +85,8 @@ private:
 
     SkinEngine* m_engine = nullptr;
     bool m_table = false;
+    std::string m_name;
+    bool m_follow = true;  // panel.<name>.follow_selection: show the Playlist Manager's selection, not the active playlist
     mutable std::optional<std::vector<CustomColumn>> m_catalog;
     std::unique_ptr<Events> m_events;
     GroupedRows m_layout{ 46, 19 };

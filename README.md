@@ -247,6 +247,7 @@ draws its minimize, maximize, restore, close, arrow and check glyphs as the matc
 | `panel.<name>.script` | Script for a hosted [JS Panel](#works-with-js-panel) `$panel(<name>,JS Panel,…)`, relative to the skin folder (e.g. `js/now_playing.js`). Unset: JS Panel's own script. |
 | `panel.<name>.fallback` | A JS Panel script for a panel that hosts a foobar2000 UI element by name, used when no installed element has that name (on macOS most Windows-only elements; needs JS Panel). `skin-lint` reports a missing file. |
 | `panel.<name>.transparent` | `1`: that hosted JS Panel is drawn over the skin beneath it instead of its own background (its script sees `window.IsTransparent`). |
+| `panel.<name>.follow_selection` | `0`: this Playlist or Table Playlist panel always shows the active playlist; by default (`1`) it shows the playlist selected in a Playlist Manager, if the layout has one. |
 | `panel.<name>.windowless` | `1`: that JS Panel has no window of its own: Panels UI draws it into the skin at its `$panel` call, so whatever the script draws later lands on top of it and, with `transparent = 1`, it sees the skin beneath it as it is right now. Mouse, wheel and keys reach it from the skin's window (a skin button over it still wins; a touchpad's small wheel movements add up to whole steps). Tracks and files dragged over it reach the script too (drops elsewhere in the window still go to the playlist), and the script's pseudo-caption drags the window. Needs a JS Panel that supports it (otherwise it gets a window as before; drag and drop needs JS Panel 1.9). |
 | `action.remap.<action>` | Run another button action instead. |
 | `onboarding.pvars` | First-run flags set to 1 when a popup opens: names, `prefix*`, `!exclusion`. |
@@ -310,8 +311,9 @@ draws its minimize, maximize, restore, close, arrow and check glyphs as the matc
   and columns, like the Default UI's. Right-click the header to show or hide columns or reset them,
   drag a header to move it, drag a separator to resize, click a header to sort; the choice is
   remembered. The columns come from `table.columns` / `table.column.<n>` (see
-  [Skin configuration](#skin-configuration)). With a Playlist Manager in the layout, the table
-  shows the playlist selected there, without activating it; activating a playlist (also from Search
+  [Skin configuration](#skin-configuration)). With a Playlist Manager in the layout, this panel and
+  the grouped Playlist show the playlist selected there, without activating it
+  (`panel.<name>.follow_selection = 0` makes a panel always show the active one); activating a playlist (also from Search
   or the Album Browser) selects the active one in the Playlist Manager and shows it in the table. Before a File or Edit menu command (paste, undo, sort, add files...) runs, the
   shown playlist is made active, so the command acts on what the table shows: from skin buttons,
   the menu bar and, with the table focused, Ctrl/Cmd shortcuts. Global hotkeys, and shortcuts with
