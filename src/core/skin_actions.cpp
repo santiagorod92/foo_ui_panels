@@ -61,6 +61,12 @@ void SkinEngine::activate_playlist(t_size index) {
     repaint_all();
 }
 
+void SkinEngine::activate_shown_playlist() {
+    if (!m_selectedPlaylist) return;
+    const t_size shown = shown_playlist();
+    if (shown != pfc_infinite && shown != playlist_manager::get()->get_active_playlist()) activate_playlist(shown);
+}
+
 void SkinEngine::add_files(const std::vector<std::string>& paths, t_size at, const GUID& into) {
     if (paths.empty()) return;
     pfc::list_t<const char*> urls;
@@ -108,7 +114,7 @@ void SkinEngine::show_tray_menu() {
     }
 }
 
-struct MenuCommands { std::vector<std::string> paths; std::vector<GUID> guids; };
+struct MenuCommands { std::vector<std::string> paths; std::vector<GUID> guids; std::vector<bool> on_playlist; };
 static const MenuCommands& menu_commands() {
     static MenuCommands mc;
     if (!mc.paths.empty()) return mc;
@@ -131,21 +137,34 @@ static const MenuCommands& menu_commands() {
         }
         return path;
     };
+    // File and Edit commands (paste, undo, sort, add files, save playlist...) act on the active playlist.
+    auto acts_on_playlist = [&](GUID id) {
+        for (int depth = 0; depth < 16; ++depth) {
+            if (id == mainmenu_groups::file || id == mainmenu_groups::edit) return true;
+            auto it = groups.find(id);
+            if (it == groups.end()) break;
+            id = it->second.parent;
+        }
+        return false;
+    };
     for (auto p : mainmenu_commands::enumerate()) {
+        const bool on_pl = acts_on_playlist(p->get_parent());
         const std::string prefix = group_path(p->get_parent());
         const t_uint32 n = p->get_command_count();
         for (t_uint32 i = 0; i < n; ++i) {
             pfc::string8 nm; p->get_name(i, nm);
             mc.paths.push_back(prefix.empty() ? menu_label(nm) : prefix + "/" + menu_label(nm));
             mc.guids.push_back(p->get_command(i));
+            mc.on_playlist.push_back(on_pl);
         }
     }
     return mc;
 }
 
-static bool run_action(const std::string& action) {
+static bool run_action(SkinEngine& engine, const std::string& action) {
     const MenuCommands& mc = menu_commands();
     const int i = best_menu_match(mc.paths, action);
+    if (i >= 0 && mc.on_playlist[(size_t)i]) engine.activate_shown_playlist();
     if (i >= 0 && mainmenu_commands::g_execute(mc.guids[(size_t)i])) return true;
     log::console(log::Level::Warn, "action", "no command for action '" + action + "'");
     return false;
@@ -473,7 +492,7 @@ bool SkinEngine::run_button_action(const std::string& action) {
         repaint_all();
         return true;
     }
-    return run_action(a);
+    return run_action(*this, a);
 }
 
 bool SkinEngine::handle_click(int x, int y) {

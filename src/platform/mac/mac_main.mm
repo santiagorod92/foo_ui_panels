@@ -38,8 +38,13 @@ public:
         m_skin.set_main_window(this);
         m_skin.load_skin(pui::resolve_skin_dir());
         g_roots.push_back(this);
+        m_menuObserver = [[NSNotificationCenter defaultCenter] addObserverForName:NSMenuDidBeginTrackingNotification
+            object:nil queue:nil usingBlock:^(NSNotification* n) {
+                if (n.object == NSApp.mainMenu) m_skin.activate_shown_playlist();
+            }];
     }
     ~PanelsRoot() override {
+        if (m_menuObserver) [[NSNotificationCenter defaultCenter] removeObserver:m_menuObserver];
         set_tray("");
         g_roots.erase(std::remove(g_roots.begin(), g_roots.end(), this), g_roots.end());
         m_skin.save_pvars();
@@ -181,6 +186,7 @@ public:
     void set_menubar_visible(bool) override {}
     void show_main_menu() override {
         dispatch_async(dispatch_get_main_queue(), ^{
+            m_skin.activate_shown_playlist();
             NSMenu* pop = [[NSMenu alloc] initWithTitle:@""];
             NSArray<NSMenuItem*>* items = NSApp.mainMenu.itemArray;
             for (NSUInteger i = 1; i < items.count; ++i) {
@@ -261,6 +267,7 @@ private:
     bool m_hand = false;
     bool m_windowlessCursor = false;
     NSStatusItem* m_status = nil;
+    id m_menuObserver = nil;
     FooUIPanelsTrayTarget* m_trayTarget = nil;
     std::string m_trayTip;
 };

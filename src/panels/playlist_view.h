@@ -25,6 +25,7 @@ public:
     void on_mouse_down(const ui::MouseEvent& e) override;
     void on_mouse_up(const ui::MouseEvent& e) override;
     bool on_key_down(int key, unsigned mods) override;
+    void before_shortcut(int key, unsigned mods) override;
     void on_timer(int id) override;
     void on_drop_files(const std::vector<std::string>& paths, int x, int y) override;
 

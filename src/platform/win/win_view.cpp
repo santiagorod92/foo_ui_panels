@@ -408,6 +408,7 @@ LRESULT CALLBACK WinViewHost::WndProc(HWND wnd, UINT msg, WPARAM wp, LPARAM lp) 
     case WM_KEYDOWN:
     case WM_SYSKEYDOWN:
         if (dispatch_key(*v, live, self->m_opts, map_key(wp), key_mods())) return 0;
+        if (live && wp != VK_SHIFT && wp != VK_CONTROL && wp != VK_MENU) v->before_shortcut(map_key(wp), key_mods());
         if (keyboard_shortcut_manager::get()->on_keydown_auto(wp)) return 0;
         break;
     case WM_SHOWWINDOW: if (live) v->on_visibility(wp != 0); break;

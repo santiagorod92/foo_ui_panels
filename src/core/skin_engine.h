@@ -116,6 +116,8 @@ public:
     bool owns_selection(const void* owner) const { return m_selectedPlaylist && m_selectionOwner == owner; }
     void follow_active_playlist() { m_selectedPlaylist.reset(); }
     void activate_playlist(t_size index);
+    // Makes the playlist the table shows the active one. For commands that act on the active playlist.
+    void activate_shown_playlist();
 
     bool theme_color(gfx::Color& out) const;
 

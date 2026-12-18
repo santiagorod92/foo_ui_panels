@@ -312,7 +312,10 @@ draws its minimize, maximize, restore, close, arrow and check glyphs as the matc
   remembered. The columns come from `table.columns` / `table.column.<n>` (see
   [Skin configuration](#skin-configuration)). With a Playlist Manager in the layout, the table
   shows the playlist selected there, without activating it; activating a playlist (also from Search
-  or the Album Browser) selects the active one in the Playlist Manager and shows it in the table.
+  or the Album Browser) selects the active one in the Playlist Manager and shows it in the table. Before a File or Edit menu command (paste, undo, sort, add files...) runs, the
+  shown playlist is made active, so the command acts on what the table shows: from skin buttons,
+  the menu bar and, with the table focused, Ctrl/Cmd shortcuts. Global hotkeys, and shortcuts with
+  another panel focused, still act on the active playlist.
 - Buttons with the action `Playback/Now playing` (or `View/Show now playing`) select the playing
   track in its playlist, switching to that playlist if needed, and scroll the playlist to it. A
   button action can run several actions separated by `;`, as `command.<label>` does.

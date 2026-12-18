@@ -889,6 +889,10 @@ bool PlaylistView::find_as_you_type(int key) {
     return true;
 }
 
+void PlaylistView::before_shortcut(int, unsigned mods) {
+    if (m_table && m_engine && (mods & (ui::kCtrl | ui::kAlt))) m_engine->activate_shown_playlist();
+}
+
 bool PlaylistView::on_key_down(int key, unsigned mods) {
     const t_size pl = sync_playlist();
     if (pl == pfc_infinite) return false;
