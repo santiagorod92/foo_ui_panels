@@ -3,6 +3,26 @@
 All notable changes to foo_ui_panels (Panels UI, reborn). Versions are the `v*` git tags; the
 GitHub release of each version has the downloadable `.fb2k-component`.
 
+## [1.34.0](https://github.com/santiagorod92/foo_ui_panels/compare/v1.33.0...v1.34.0) (2026-12-19)
+
+### Added
+- **`panel.<name>.follow_selection`**: set it to `0` in the skin's `foo_ui_panels.ini` and that
+  Playlist or Table Playlist panel always shows the active playlist instead of the one selected in
+  the Playlist manager. Changes to it apply without restarting. Thanks to @leoric for the
+  contribution.
+
+### Changed
+- **The grouped Playlist panel follows the Playlist manager too**: like the Table Playlist, it
+  shows the playlist selected in the manager without activating it (unless its
+  `follow_selection` is `0`).
+
+### Fixed
+- **File and Edit commands act on the playlist you see**: while a panel that follows the Playlist
+  manager is on screen, paste, undo, sort, add files and the other File and Edit commands first
+  make the shown playlist the active one, so they no longer change a playlist you can't see. This
+  covers skin buttons, the menu bar and Ctrl/Cmd shortcuts with that panel focused; on macOS,
+  opening any menu bar menu does it. Thanks to @leoric for the contribution.
+
 ## [1.33.0](https://github.com/santiagorod92/foo_ui_panels/compare/v1.32.1...v1.33.0) (2026-12-17)
 
 ### Changed
