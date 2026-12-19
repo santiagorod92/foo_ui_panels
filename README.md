@@ -810,8 +810,8 @@ Together with `make win11-test` / `win11-shot` and `make mac-vm-test` / `mac-vm-
 end to end with nothing but commands. A coding agent (the maintainer uses [Claude
 Code](https://claude.com/claude-code)) runs the same loop: build, click through the skin,
 take a screenshot and compare it with the expected render, on Wine, real Windows and macOS.
-[`AGENTS.md`](AGENTS.md) holds the project rules for any such agent (Claude Code reads it through
-`CLAUDE.md`). The golden render tests
+[`AGENTS.md`](AGENTS.md) holds the project rules for any such agent (Claude Code
+reads it too). The golden render tests
 (`make test`) catch drawing regressions without foobar2000 at all.
 
 The skin engine and every panel are platform-free C++ (`src/core`, `src/panels`) drawing through
