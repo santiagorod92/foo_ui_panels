@@ -3,6 +3,15 @@
 All notable changes to foo_ui_panels (Panels UI, reborn). Versions are the `v*` git tags; the
 GitHub release of each version has the downloadable `.fb2k-component`.
 
+## [1.35.0](https://github.com/santiagorod92/foo_ui_panels/compare/v1.34.0...v1.35.0) (2026-12-19)
+
+### Added
+- **Playlist font and size**: `font.playlists = Segoe UI, 16` in the skin's `foo_ui_panels.ini`
+  (or `font.<panel>.playlists` for one panel) sets the face and size of the Playlist and Table
+  Playlist panels without zooming the rest of the window. Rows, group headers, the cover thumbnail
+  and the column header grow with it. Without the key the playlists look as before. Changes apply
+  without restarting. Thanks to @c856450 for the request.
+
 ## [1.34.0](https://github.com/santiagorod92/foo_ui_panels/compare/v1.33.0...v1.34.0) (2026-12-19)
 
 ### Added

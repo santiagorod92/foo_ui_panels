@@ -217,7 +217,7 @@ it, a skin gets neutral defaults. Edits are picked up live, like script edits.
 | `font.face_pvar` | Variable holding the face when a script's `$font` names it through a variable. |
 | `font.default` | Face used when none is named (`Tahoma`). |
 | `font.alias.<face>` | Installed face to use when `<face>` isn't installed. |
-| `font.<kind>`, `font.<panel>.<kind>` | Fonts a hosted [JS Panel](#works-with-js-panel) gets from `window.GetFontDUI`/`GetFontCUI`: `Face[, size in px][, bold][, italic][, underline]`, e.g. `Segoe UI, 13, bold`. Kinds: `default`, `tabs`, `lists`, `playlists`, `statusbar`, `console`; the panel-specific key wins, then `font.<kind>`, then `font.default`. No size: the system's. Unset: the system's fonts. |
+| `font.<kind>`, `font.<panel>.<kind>` | Fonts a hosted [JS Panel](#works-with-js-panel) gets from `window.GetFontDUI`/`GetFontCUI`: `Face[, size in px][, bold][, italic][, underline]`, e.g. `Segoe UI, 13, bold`. Kinds: `default`, `tabs`, `lists`, `playlists`, `statusbar`, `console`; the panel-specific key wins, then `font.<kind>`, then `font.default`. No size: the system's. Unset: the system's fonts. The native playlists (Single Column Playlist, Table Playlist) also use `playlists`, e.g. `font.playlists = Segoe UI, 16` or `font.<panel>.playlists` for one panel: its face and size (in px, default 12; rows, group headers and the column header grow with it), without falling back to `font.default`. Unset: Segoe UI at the built-in size. |
 
 On macOS the Windows UI faces need no alias: Segoe UI (with its Light, Semilight, Semibold, Bold, Black
 and Italic variants), Tahoma, Verdana, Calibri and Bahnschrift draw with the system font at that weight,

@@ -49,8 +49,14 @@ private:
     size_t m_count = 0;
 };
 
+struct ListScale {
+    float factor = 1;
+    int operator()(int v) const;
+};
+ListScale list_scale(int font_px, int base_px);
+
 struct StarStrip { int x = 0, w = 55; };
-StarStrip star_strip(int view_w);
+StarStrip star_strip(int view_w, const ListScale& sc = {});
 int star_at(const StarStrip& s, int x);
 
 enum class PlaylistColumn { None = -1, Album, Title, Rating, Length, Custom };
@@ -65,7 +71,8 @@ struct ProviderColumn { std::string id, label, format, sort; bool right = false;
 std::vector<CustomColumn> default_ui_columns(const std::string& config, const std::vector<ProviderColumn>& available, size_t* unresolved = nullptr);
 bool parse_custom_column(const std::string& spec, CustomColumn& out);
 struct HeaderColumn { ColumnRef col; int x = 0, w = 0; std::string label; };
-std::vector<HeaderColumn> playlist_header_columns(int view_w, bool stars, const std::vector<CustomColumn>& custom = {});
+std::vector<HeaderColumn> playlist_header_columns(int view_w, bool stars, const std::vector<CustomColumn>& custom = {},
+                                                  const ListScale& sc = {});
 std::vector<HeaderColumn> table_columns(int view_w, const std::vector<CustomColumn>& cols);
 std::vector<CustomColumn> columns_for_order(const std::vector<CustomColumn>& catalog, const std::string& order);
 std::string toggle_column_order(const std::vector<CustomColumn>& catalog, const std::string& order, const std::string& label);

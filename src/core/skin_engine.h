@@ -61,7 +61,7 @@ public:
     bool panel_transparent(const std::string& name) const;
     bool panel_backdrop(const std::string& name, uint32_t* pargb, int w, int h) const;
     bool panel_ui_colour(const std::string& name, int kind, gfx::Color& out) const;
-    bool panel_ui_font(const std::string& name, int kind, ConfigFont& out) const;
+    bool panel_ui_font(const std::string& name, int kind, ConfigFont& out, bool or_default = true) const;
 
     void render(gfx::Canvas& cv, int width, int height);
     std::string eval_text(const std::string& expr);

@@ -269,10 +269,30 @@ std::string PlaylistView::scroll_state_key() const {
 void PlaylistView::on_attached() {
     refresh_follow();
     if (!m_events) m_events = std::make_unique<Events>(this);
-    if (m_table) m_layout = GroupedRows(0, kTableRowH);
+    update_fonts();
+}
+
+void PlaylistView::update_fonts() {
+    ConfigFont cf;
+    const bool set = m_engine && m_engine->panel_ui_font(m_name, 3, cf, false);
+    m_face = set ? cf.face : "Segoe UI";
+    m_fontStyle = set ? cf.style : 0;
+    m_sc = list_scale(set ? cf.px : 0, kBaseFontPx);
+    const GroupedRows want = m_table ? GroupedRows(0, m_sc(kTableRowH)) : GroupedRows(m_sc(46), m_sc(19));
+    if (want.header_h() == m_layout.header_h() && want.row_h() == m_layout.row_h()) return;
+    m_layout = want;
+    m_dirty = true;
+}
+
+gfx::FontSpec PlaylistView::font(float px, bool bold) const {
+    gfx::FontSpec f{ m_face, px * m_sc.factor, false, bold || (m_fontStyle & 1) != 0 };
+    f.italic = (m_fontStyle & 2) != 0;
+    f.underline = (m_fontStyle & 4) != 0;
+    return f;
 }
 
 const GroupedRows& PlaylistView::layout() {
+    update_fonts();
     const t_size pl = sync_playlist();
     if (!m_dirty) return m_layout;
     g_pl.ensure();
@@ -292,10 +312,6 @@ const GroupedRows& PlaylistView::layout() {
     m_dirty = false;
     return m_layout;
 }
-
-static const gfx::FontSpec kHdrFont{ "Segoe UI", 15, false, true };
-static const gfx::FontSpec kSubFont{ "Segoe UI", 12, false };
-static const gfx::FontSpec kRowFont{ "Segoe UI", 12, false };
 
 void PlaylistView::paint(gfx::Canvas& cv) {
     const t_size pl = sync_playlist();
@@ -360,9 +376,10 @@ void PlaylistView::paint(gfx::Canvas& cv) {
     if (m_table) { paint_table(cv, W, H, top, hl); paint_header(cv, hl); return; }
     const std::vector<CustomColumn> custom = custom_columns();
     std::vector<HeaderColumn> cells;
-    int titleR = W - 150;
+    const ListScale& sc = m_sc;
+    int titleR = W - sc(94) - 56;
     if (!custom.empty())
-        for (auto& c : playlist_header_columns(W, has_stars(), custom))
+        for (auto& c : playlist_header_columns(W, has_stars(), custom, sc))
             if (c.col.kind == PlaylistColumn::Custom) {
                 if (cells.empty()) titleR = std::min(titleR, c.x - 4);
                 cells.push_back(std::move(c));
@@ -377,23 +394,24 @@ void PlaylistView::paint(gfx::Canvas& cv) {
             metadb_handle_ptr h0; pm->playlist_get_item_handle(h0, pl, first);
             {
                 pfc::string8 cov = fmt(h0, g_pl.cover);
-                draw_cover_thumb(cv, cov.get_ptr(), h0, 160, 5, y + 4, 38, 38);
+                draw_cover_thumb(cv, cov.get_ptr(), h0, 160, 5, y + sc(4), sc(38), sc(38));
             }
-            cv.set_font(kHdrFont);
+            const int textX = sc(38) + 12;
+            cv.set_font(font(15, true));
             pfc::string8 art = fmt(h0, g_pl.artist);
-            cv.draw_text(art.get_ptr(), gfx::Rect::ltrb(50, y + 2, W - 70, y + 18), kLine | gfx::kEndEllipsis,
+            cv.draw_text(art.get_ptr(), gfx::Rect::ltrb(textX, y + sc(2), W - sc(70), y + sc(18)), kLine | gfx::kEndEllipsis,
                          col("text", gfx::Color(235, 240, 255)));
             const std::string cnt = trf("{0} TRACKS", { std::to_string(count) });
-            cv.set_font(kSubFont);
-            cv.draw_text(cnt, gfx::Rect::ltrb(W - 120, y + 3, W - 6, y + 18), gfx::kAlignRight | kLine,
+            cv.set_font(font(12));
+            cv.draw_text(cnt, gfx::Rect::ltrb(W - sc(120), y + sc(3), W - 6, y + sc(18)), gfx::kAlignRight | kLine,
                          col("text_dim", gfx::Color(150, 170, 210)));
             pfc::string8 alb = fmt(h0, g_pl.album);
-            cv.draw_text(alb.get_ptr(), gfx::Rect::ltrb(50, y + 18, W - 70, y + 32), kLine | gfx::kEndEllipsis,
+            cv.draw_text(alb.get_ptr(), gfx::Rect::ltrb(textX, y + sc(18), W - sc(70), y + sc(32)), kLine | gfx::kEndEllipsis,
                          col("text_secondary", gfx::Color(200, 210, 235)));
             pfc::string8 yr = fmt(h0, g_pl.year);
-            cv.draw_text(yr.get_ptr(), gfx::Rect::ltrb(50, y + 31, W - 70, y + 45), kLine, col("text_dim", gfx::Color(140, 160, 200)));
+            cv.draw_text(yr.get_ptr(), gfx::Rect::ltrb(textX, y + sc(31), W - sc(70), y + sc(45)), kLine, col("text_dim", gfx::Color(140, 160, 200)));
             pfc::string8 gen = fmt(h0, g_pl.genre);
-            cv.draw_text(gen.get_ptr(), gfx::Rect::ltrb(W - 160, y + 31, W - 6, y + 45),
+            cv.draw_text(gen.get_ptr(), gfx::Rect::ltrb(W - sc(160), y + sc(31), W - 6, y + sc(45)),
                          gfx::kAlignRight | kLine | gfx::kEndEllipsis, col("text_dim", gfx::Color(140, 160, 200)));
             cv.line(4, y + HEADER_H - 1, W - 4, y + HEADER_H - 1, col("separator", gfx::Color(40, 55, 90)));
         }
@@ -410,7 +428,7 @@ void PlaylistView::paint(gfx::Canvas& cv) {
                     auto lt = [](int v){ int r = v + 60; return r > 255 ? 255 : r; };
                     cv.line(6, y + ROW_H - 1, W - 8, y + ROW_H - 1, gfx::Color(lt(hl.r), lt(hl.g), lt(hl.b)));
                 }
-                cv.set_font(kRowFont);
+                cv.set_font(font(12));
                 gfx::Color tc = (playing || selected) ? col("row_text_selected", gfx::Color(255, 255, 255))
                                                        : col("row_text", gfx::Color(205, 215, 235));
                 pfc::string8 line = fmt(h, rowScript);
@@ -422,13 +440,13 @@ void PlaylistView::paint(gfx::Canvas& cv) {
                                  kLine | gfx::kEndEllipsis | (cc.right ? gfx::kAlignRight : 0u), tc);
                 }
                 pfc::string8 ln = fmt(h, g_pl.len);
-                cv.draw_text(ln.get_ptr(), gfx::Rect::ltrb(W - 46, y + 1, W - 8, y + ROW_H), gfx::kAlignRight | kLine, tc);
+                cv.draw_text(ln.get_ptr(), gfx::Rect::ltrb(W - sc(46), y + 1, W - 8, y + ROW_H), gfx::kAlignRight | kLine, tc);
                 int r = ((int)idx == m_hover_row)
                             ? m_hover_stars
                             : atoi(fmt(h, g_pl.rating).get_ptr());
                 if (r < 0) r = 0; if (r > 5) r = 5;
                 const std::string stars = m_engine ? m_engine->asset("rating_stars", r) : std::string();
-                const StarStrip ss = star_strip(W);
+                const StarStrip ss = star_strip(W, sc);
                 if (!stars.empty())
                     draw_image(cv, stars, ss.x, y + (ROW_H - 11) / 2, ss.w, 11);
             }
@@ -455,7 +473,7 @@ void PlaylistView::paint_table(gfx::Canvas& cv, int W, int H, int top, gfx::Colo
     metadb_handle_ptr np; playback_control::get()->get_now_playing(np);
     const std::vector<CustomColumn> custom = custom_columns();
     const std::vector<HeaderColumn> cols = columns(W);
-    cv.set_font(kRowFont);
+    cv.set_font(font(12));
     for (int idx = std::max(0, m_scroll / ROW_H); idx < n; ++idx) {
         const int y = idx * ROW_H - m_scroll + top;
         if (y >= H) break;
@@ -495,8 +513,8 @@ void PlaylistView::paint_table(gfx::Canvas& cv, int W, int H, int top, gfx::Colo
 }
 
 int PlaylistView::header_h() const {
-    if (m_table) return kTableHeaderH;
-    return m_engine && m_engine->config().num("playlist.header", 0) ? 20 : 0;
+    if (m_table) return m_sc(kTableHeaderH);
+    return m_engine && m_engine->config().num("playlist.header", 0) ? m_sc(20) : 0;
 }
 
 int PlaylistView::view_h() const {
@@ -508,7 +526,7 @@ void PlaylistView::paint_header(gfx::Canvas& cv, gfx::Color hl) {
     auto col = [this](const char* role, gfx::Color def) { return m_engine ? m_engine->color("playlist", role, def) : def; };
     cv.fill_rect(gfx::Rect{ 0, 0, W, HH }, col("background", gfx::Color(30, 30, 34)));
     fill_alpha(cv, 0, 0, W, HH, gfx::Color(0, 0, 0), 90);
-    cv.set_font(kSubFont);
+    cv.set_font(font(12));
     const gfx::Color sep = col("separator", gfx::Color(40, 55, 90));
     const std::vector<CustomColumn> custom = custom_columns();
     for (const auto& c : columns(W)) {
@@ -636,7 +654,7 @@ int PlaylistView::star_under(int x) const {
         return 0;
     }
     if (!has_stars() || !host()) return 0;
-    return star_at(star_strip(host()->bounds().w), x);
+    return star_at(star_strip(host()->bounds().w, m_sc), x);
 }
 
 void PlaylistView::on_click(int x, int y, bool dbl, bool shift, bool ctrl) {

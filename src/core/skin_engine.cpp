@@ -632,12 +632,12 @@ bool SkinEngine::panel_ui_colour(const std::string& name, int kind, gfx::Color& 
     return (kind == 2 || kind == 3) && theme_color(out);
 }
 
-bool SkinEngine::panel_ui_font(const std::string& name, int kind, ConfigFont& out) const {
+bool SkinEngine::panel_ui_font(const std::string& name, int kind, ConfigFont& out, bool or_default) const {
     const char* k = ui_font_kind(kind);
     if (!k) return false;
-    for (const std::string& key : { "font." + name + "." + k, std::string("font.") + k, std::string("font.default") })
+    for (const std::string& key : { "font." + name + "." + k, std::string("font.") + k })
         if (parse_config_font(m_st.cfg.str(key), out)) return true;
-    return false;
+    return or_default && parse_config_font(m_st.cfg.str("font.default"), out);
 }
 
 void SkinEngine::refresh_overlays() {

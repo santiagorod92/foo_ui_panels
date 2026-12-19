@@ -171,7 +171,14 @@ int GroupedRows::reveal(int scroll, int idx, int view_h) const {
     return scroll;
 }
 
-StarStrip star_strip(int view_w) { return StarStrip{ view_w - 106, 55 }; }
+int ListScale::operator()(int v) const { return (int)std::lround(v * factor); }
+
+ListScale list_scale(int font_px, int base_px) {
+    if (font_px <= 0 || base_px <= 0) return {};
+    return { std::clamp((float)font_px / (float)base_px, 0.5f, 4.0f) };
+}
+
+StarStrip star_strip(int view_w, const ListScale& sc) { return StarStrip{ view_w - sc(50) - 56, 55 }; }
 
 int star_at(const StarStrip& s, int x) {
     if (x < s.x || x >= s.x + s.w || s.w <= 0) return 0;
@@ -211,10 +218,11 @@ bool parse_custom_column(const std::string& spec, CustomColumn& out) {
     return true;
 }
 
-std::vector<HeaderColumn> playlist_header_columns(int view_w, bool stars, const std::vector<CustomColumn>& custom) {
+std::vector<HeaderColumn> playlist_header_columns(int view_w, bool stars, const std::vector<CustomColumn>& custom,
+                                                  const ListScale& sc) {
     const int albumW = std::min(64, std::max(0, view_w / 4));
-    const int lengthX = std::max(albumW, view_w - 50);
-    const int ratingX = stars ? std::max(albumW, star_strip(view_w).x - 4) : lengthX;
+    const int lengthX = std::max(albumW, view_w - sc(50));
+    const int ratingX = stars ? std::max(albumW, star_strip(view_w, sc).x - 4) : lengthX;
     const int titleMin = 60;
     size_t fit = 0;
     int customW = 0;

@@ -150,6 +150,22 @@ TEST("GroupedRows: drop index and reveal") {
     CHECK_EQ(L.reveal(7, 99, 50), 7);
 }
 
+TEST("list_scale: sizes follow the configured font, unset keeps them") {
+    CHECK_EQ(list_scale(0, 12)(19), 19);
+    CHECK_EQ(list_scale(12, 12)(46), 46);
+    CHECK_EQ(list_scale(16, 12)(19), 25);
+    CHECK_EQ(list_scale(16, 12)(46), 61);
+    CHECK_EQ(list_scale(9, 12)(20), 15);
+    CHECK_EQ(list_scale(200, 12)(10), 40);
+    CHECK_EQ(list_scale(1, 12)(10), 5);
+    const ListScale big = list_scale(24, 12);
+    CHECK_EQ(star_strip(400, big).x, 400 - 100 - 56);
+    const auto cols = playlist_header_columns(400, true, {}, big);
+    CHECK(cols.back().col == PlaylistColumn::Length);
+    CHECK_EQ(cols.back().x, 300); CHECK_EQ(cols.back().w, 100);
+    CHECK_EQ(star_strip(400).x, 294);
+}
+
 TEST("star_at: the strip left of the duration") {
     const StarStrip s = star_strip(300);
     CHECK_EQ(s.x, 194); CHECK_EQ(s.w, 55);

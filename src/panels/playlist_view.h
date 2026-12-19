@@ -53,7 +53,7 @@ private:
     void header_menu(int x, int y);
     std::vector<CustomColumn> custom_columns() const;
     std::vector<HeaderColumn> columns(int w) const {
-        return m_table ? table_columns(w, custom_columns()) : playlist_header_columns(w, has_stars(), custom_columns());
+        return m_table ? table_columns(w, custom_columns()) : playlist_header_columns(w, has_stars(), custom_columns(), m_sc);
     }
     void paint_table(gfx::Canvas& cv, int W, int H, int top, gfx::Color hl);
     const std::vector<CustomColumn>& catalog_columns() const;
@@ -63,6 +63,8 @@ private:
     std::map<std::string, service_ptr_t<titleformat_object>> m_scripts;
 
     const GroupedRows& layout();
+    void update_fonts();
+    gfx::FontSpec font(float px, bool bold = false) const;
     t_size shown_playlist() const;
     t_size sync_playlist();
     struct Events : playlist_callback_impl_base {
@@ -91,7 +93,10 @@ private:
     mutable std::optional<std::vector<CustomColumn>> m_catalog;
     std::unique_ptr<Events> m_events;
     GroupedRows m_layout{ 46, 19 };
-    static constexpr int kTableRowH = 22, kTableHeaderH = 24;
+    static constexpr int kTableRowH = 22, kTableHeaderH = 24, kBaseFontPx = 12;
+    ListScale m_sc;
+    std::string m_face = "Segoe UI";
+    int m_fontStyle = 0;
     bool m_dirty = true;
     GUID m_shownGuid = {};
     int m_scroll = 0;
