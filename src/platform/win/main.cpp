@@ -321,9 +321,12 @@ private:
     static const UINT kSpan = 4000;
     static const UINT kMenuFlags = mainmenu_manager::flag_show_shortcuts | mainmenu_manager::flag_view_full;
 
+    static bool acts_on_active_playlist(const GUID& g) { return g == mainmenu_groups::file || g == mainmenu_groups::edit; }
+
     void refresh_popup(HMENU popup) {
         for (auto& g : m_groups) {
             if (g.popup != popup) continue;
+            if (acts_on_active_playlist(*g.guid)) m_skin.activate_shown_playlist();
             while (GetMenuItemCount(popup) > 0) DeleteMenu(popup, 0, MF_BYPOSITION);
             g.mgr = mainmenu_manager::get();
             g.mgr->instantiate(*g.guid);
@@ -357,6 +360,7 @@ private:
     }
 
     void show_main_menu(int x, int y) {
+        m_skin.activate_shown_playlist();
         struct Root { const GUID& guid; const wchar_t* label; };
         const Root roots[] = {
             { mainmenu_groups::file, L"File" }, { mainmenu_groups::edit, L"Edit" },
@@ -578,6 +582,8 @@ private:
         case WM_KEYDOWN:
         case WM_SYSKEYDOWN:
             if (msg == WM_KEYDOWN && wp == VK_TAB && self) { self->m_skin.focus_next_panel({}, GetKeyState(VK_SHIFT) < 0); return 0; }
+            if (self && wp != VK_SHIFT && wp != VK_CONTROL && wp != VK_MENU && ((GetKeyState(VK_CONTROL) | GetKeyState(VK_MENU)) & 0x8000))
+                self->m_skin.activate_shown_playlist();
             if (keyboard_shortcut_manager::get()->on_keydown_auto(wp))
                 return 0;
             break;

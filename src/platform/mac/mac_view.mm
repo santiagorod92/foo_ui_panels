@@ -337,6 +337,14 @@ MacViewHost* host_of(FooUIPanelsView* v) { return (MacViewHost*)v.host; }
     if (h && dispatch_key(*h->view(), h->live(), h->options(), map_key(e), mods_of(e))) return;
     [super keyDown:e];
 }
+- (BOOL)performKeyEquivalent:(NSEvent*)e {
+    auto* h = host_of(self);
+    if (h && h->live() && self.window.firstResponder == self) {
+        h->view()->before_shortcut(map_key(e), mods_of(e));
+        return NO;
+    }
+    return [super performKeyEquivalent:e];
+}
 - (void)keyUp:(NSEvent*)e {
     auto* h = host_of(self);
     if (h && h->live() && h->view()->on_native_key((__bridge const void*)e)) return;

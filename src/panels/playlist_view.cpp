@@ -234,7 +234,14 @@ PlaylistView::Events::Events(PlaylistView* v)
       m_v(v) {}
 
 t_size PlaylistView::shown_playlist() const {
-    return m_table && m_engine ? m_engine->shown_playlist() : playlist_manager::get()->get_active_playlist();
+    return m_follow && m_engine ? m_engine->shown_playlist() : playlist_manager::get()->get_active_playlist();
+}
+
+void PlaylistView::refresh_follow() {
+    const bool follow = !m_engine || m_name.empty() || m_engine->config().num("panel." + m_name + ".follow_selection", 1) != 0;
+    if (follow == m_follow) return;
+    m_follow = follow;
+    invalidate();
 }
 
 t_size PlaylistView::sync_playlist() {
@@ -260,6 +267,7 @@ std::string PlaylistView::scroll_state_key() const {
 }
 
 void PlaylistView::on_attached() {
+    refresh_follow();
     if (!m_events) m_events = std::make_unique<Events>(this);
     if (m_table) m_layout = GroupedRows(0, kTableRowH);
 }
@@ -887,6 +895,10 @@ bool PlaylistView::find_as_you_type(int key) {
     });
     if (hit >= 0) move_focus(hit, 0);
     return true;
+}
+
+void PlaylistView::before_shortcut(int, unsigned mods) {
+    if (m_follow && m_engine && (mods & (ui::kCtrl | ui::kAlt))) m_engine->activate_shown_playlist();
 }
 
 bool PlaylistView::on_key_down(int key, unsigned mods) {

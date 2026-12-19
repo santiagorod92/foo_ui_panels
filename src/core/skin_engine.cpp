@@ -135,6 +135,17 @@ void SkinEngine::focus_next_panel(const std::string& from, bool back) {
     stops[(size_t)next].host->set_focus_ring(true);
 }
 
+void SkinEngine::refresh_playlist_follow() {
+    for (auto& [name, s] : m_panels)
+        if (s.kind == Kind::Playlist) static_cast<PlaylistView*>(s.view.get())->refresh_follow();
+}
+
+bool SkinEngine::following_playlist_visible() const {
+    for (const auto& [name, s] : m_panels)
+        if (s.kind == Kind::Playlist && s.shown && static_cast<const PlaylistView*>(s.view.get())->follows_selection()) return true;
+    return false;
+}
+
 SkinEngine::Slot* SkinEngine::ensure_slot(const std::string& name, Kind kind, const Placement& p) {
     auto it = m_panels.find(name);
     if (it != m_panels.end() && it->second.kind == kind) return &it->second;
@@ -152,7 +163,7 @@ SkinEngine::Slot* SkinEngine::ensure_slot(const std::string& name, Kind kind, co
     }
     case Kind::Seekbar:     s.view = std::make_unique<Seekbar>(this); opts.cursor = ui::Cursor::Hand; break;
     case Kind::Volume:      s.view = std::make_unique<Volume>(this); opts.cursor = ui::Cursor::Hand; opts.double_clicks = true; break;
-    case Kind::Playlist:    s.view = std::make_unique<PlaylistView>(this, p.type.find("Table Playlist") != std::string::npos); opts.double_clicks = true; opts.accept_files = true; break;
+    case Kind::Playlist:    s.view = std::make_unique<PlaylistView>(this, p.type.find("Table Playlist") != std::string::npos, name); opts.double_clicks = true; opts.accept_files = true; break;
     case Kind::Spectrum:    s.view = std::make_unique<Spectrum>(this); opts.render_fps = 60; break;
     case Kind::PeakMeter:   s.view = std::make_unique<PeakMeter>(this); opts.render_fps = 60; break;
     case Kind::AlbumArt:    s.view = std::make_unique<AlbumArt>(this, name); break;

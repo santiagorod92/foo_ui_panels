@@ -14,7 +14,8 @@ class SkinEngine;
 
 class PlaylistView : public ui::View {
 public:
-    explicit PlaylistView(SkinEngine* engine, bool table = false) : m_engine(engine), m_table(table) {}
+    explicit PlaylistView(SkinEngine* engine, bool table = false, std::string name = {})
+        : m_engine(engine), m_table(table), m_name(std::move(name)) {}
 
     void on_attached() override;
     void paint(gfx::Canvas& cv) override;
@@ -25,6 +26,9 @@ public:
     void on_mouse_down(const ui::MouseEvent& e) override;
     void on_mouse_up(const ui::MouseEvent& e) override;
     bool on_key_down(int key, unsigned mods) override;
+    void before_shortcut(int key, unsigned mods) override;
+    void refresh_follow();
+    bool follows_selection() const { return m_follow; }
     void on_timer(int id) override;
     void on_drop_files(const std::vector<std::string>& paths, int x, int y) override;
 
@@ -82,6 +86,8 @@ private:
 
     SkinEngine* m_engine = nullptr;
     bool m_table = false;
+    std::string m_name;
+    bool m_follow = true;
     mutable std::optional<std::vector<CustomColumn>> m_catalog;
     std::unique_ptr<Events> m_events;
     GroupedRows m_layout{ 46, 19 };
