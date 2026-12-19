@@ -238,7 +238,10 @@ t_size PlaylistView::shown_playlist() const {
 }
 
 void PlaylistView::refresh_follow() {
-    m_follow = !m_engine || m_name.empty() || m_engine->config().num("panel." + m_name + ".follow_selection", 1) != 0;
+    const bool follow = !m_engine || m_name.empty() || m_engine->config().num("panel." + m_name + ".follow_selection", 1) != 0;
+    if (follow == m_follow) return;
+    m_follow = follow;
+    invalidate();
 }
 
 t_size PlaylistView::sync_playlist() {
@@ -295,7 +298,6 @@ static const gfx::FontSpec kSubFont{ "Segoe UI", 12, false };
 static const gfx::FontSpec kRowFont{ "Segoe UI", 12, false };
 
 void PlaylistView::paint(gfx::Canvas& cv) {
-    refresh_follow();
     const t_size pl = sync_playlist();
     const int W = cv.width(), H = cv.height();
     auto col = [this](const char* role, gfx::Color def) { return m_engine ? m_engine->color("playlist", role, def) : def; };

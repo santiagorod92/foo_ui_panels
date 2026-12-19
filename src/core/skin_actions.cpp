@@ -62,7 +62,7 @@ void SkinEngine::activate_playlist(t_size index) {
 }
 
 void SkinEngine::activate_shown_playlist() {
-    if (!m_selectedPlaylist) return;
+    if (!m_selectedPlaylist || !following_playlist_visible()) return;
     const t_size shown = shown_playlist();
     if (shown != pfc_infinite && shown != playlist_manager::get()->get_active_playlist()) activate_playlist(shown);
 }
@@ -137,7 +137,6 @@ static const MenuCommands& menu_commands() {
         }
         return path;
     };
-    // File and Edit commands (paste, undo, sort, add files, save playlist...) act on the active playlist.
     auto acts_on_playlist = [&](GUID id) {
         for (int depth = 0; depth < 16; ++depth) {
             if (id == mainmenu_groups::file || id == mainmenu_groups::edit) return true;

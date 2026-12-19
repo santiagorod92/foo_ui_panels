@@ -135,6 +135,17 @@ void SkinEngine::focus_next_panel(const std::string& from, bool back) {
     stops[(size_t)next].host->set_focus_ring(true);
 }
 
+void SkinEngine::refresh_playlist_follow() {
+    for (auto& [name, s] : m_panels)
+        if (s.kind == Kind::Playlist) static_cast<PlaylistView*>(s.view.get())->refresh_follow();
+}
+
+bool SkinEngine::following_playlist_visible() const {
+    for (const auto& [name, s] : m_panels)
+        if (s.kind == Kind::Playlist && s.shown && static_cast<const PlaylistView*>(s.view.get())->follows_selection()) return true;
+    return false;
+}
+
 SkinEngine::Slot* SkinEngine::ensure_slot(const std::string& name, Kind kind, const Placement& p) {
     auto it = m_panels.find(name);
     if (it != m_panels.end() && it->second.kind == kind) return &it->second;

@@ -47,6 +47,7 @@ bool SkinEngine::load_skin(const std::string& dirIn) {
     m_st.base = dir;
     if (m_main) m_main->set_tray("");
     m_st.cfg.load(dir);
+    refresh_playlist_follow();
     if (!m_st.cfg.empty()) log::console(log::Level::Info, "skin", std::string("skin config ") + SkinConfig::kFileName + " loaded");
     if (!m_pvars_loaded) { load_pvars(); m_pvars_loaded = true; }
     seed_pvars();
@@ -151,6 +152,7 @@ void SkinEngine::check_skin_changes() {
     if (changed.count(m_st.base + "/" + SkinConfig::kFileName) || m_mainPath.empty()) {
         log::console(log::Level::Info, "skin", std::string("reloaded ") + SkinConfig::kFileName);
         m_st.cfg.load(m_st.base);
+        refresh_playlist_follow();
         seed_pvars();
         std::string why;
         m_mainPath = resolve_main_script(m_st.base, m_st.cfg, &why);

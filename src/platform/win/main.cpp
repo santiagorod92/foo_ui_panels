@@ -321,7 +321,6 @@ private:
     static const UINT kSpan = 4000;
     static const UINT kMenuFlags = mainmenu_manager::flag_show_shortcuts | mainmenu_manager::flag_view_full;
 
-    // File and Edit commands act on the active playlist; the table may be showing another one.
     static bool acts_on_active_playlist(const GUID& g) { return g == mainmenu_groups::file || g == mainmenu_groups::edit; }
 
     void refresh_popup(HMENU popup) {

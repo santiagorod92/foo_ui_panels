@@ -31,7 +31,6 @@ public:
     virtual void on_wheel(int , int , float ) {}
     virtual bool on_key_down(int , unsigned ) { return false; }
     virtual bool on_native_key(const void*) { return false; }
-    // A key this view did not handle is about to reach the host's shortcut handling (main-menu commands).
     virtual void before_shortcut(int , unsigned ) {}
     virtual void on_timer(int ) {}
     virtual void on_resize(int , int ) {}

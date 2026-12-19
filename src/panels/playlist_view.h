@@ -27,6 +27,8 @@ public:
     void on_mouse_up(const ui::MouseEvent& e) override;
     bool on_key_down(int key, unsigned mods) override;
     void before_shortcut(int key, unsigned mods) override;
+    void refresh_follow();
+    bool follows_selection() const { return m_follow; }
     void on_timer(int id) override;
     void on_drop_files(const std::vector<std::string>& paths, int x, int y) override;
 
@@ -62,7 +64,6 @@ private:
 
     const GroupedRows& layout();
     t_size shown_playlist() const;
-    void refresh_follow();
     t_size sync_playlist();
     struct Events : playlist_callback_impl_base {
         explicit Events(PlaylistView* v);
@@ -86,7 +87,7 @@ private:
     SkinEngine* m_engine = nullptr;
     bool m_table = false;
     std::string m_name;
-    bool m_follow = true;  // panel.<name>.follow_selection: show the Playlist Manager's selection, not the active playlist
+    bool m_follow = true;
     mutable std::optional<std::vector<CustomColumn>> m_catalog;
     std::unique_ptr<Events> m_events;
     GroupedRows m_layout{ 46, 19 };
