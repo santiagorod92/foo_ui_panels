@@ -1,4 +1,4 @@
-.PHONY: help build build-arm64ec build-x86 deploy launch run kill clean check-portable test i18n-check i18n-missing skin-lint fcl-skin fooava-skin pui-skin docs mac-build mac-vm mac-vm-open mac-vm-test mac-vm-skin mac-vm-navidrome mac-vm-navidrome-config \
+.PHONY: help hooks conventions-check build build-arm64ec build-x86 deploy launch run kill clean check-portable test i18n-check i18n-missing skin-lint fcl-skin fooava-skin pui-skin docs mac-build mac-vm mac-vm-open mac-vm-test mac-vm-skin mac-vm-navidrome mac-vm-navidrome-config \
 	ui ui-smoke ui-bridge ui-mcp ui-compare mac-vm-smoke mac-vm-bridge mac-vm-mcp win11-smoke win11 win11-open win11-test win11-release win11-skin \
 	win-test win11-arm win11-arm-deploy win11-arm-skin win11-arm-test
 
@@ -15,6 +15,8 @@ help:
 	@echo "  clean     remove build/, build-arm64ec/, build-x86/ and build-mac/"
 	@echo "  check-portable  compile the platform-free sources (core/panels) for a non-Windows host"
 	@echo "  test            build + run the host-side unit tests (tests/, ASan/UBSan; Linux and macOS)"
+	@echo "  hooks           install the git hooks (.githooks) and Claude Code hooks, link .claude/rules and skills; once per clone"
+	@echo "  conventions-check scripts/conventions-check.py: files, commits, CHANGELOG, paths-ignore, shared files vs ../ siblings"
 	@echo "  i18n-check      every tr()/N_() UI string is translated into every language (also run by the unit tests)"
 	@echo "  i18n-missing    print the UI strings missing a translation (ARGS=<code> for one language)"
 	@echo "  win-test        the same unit tests built for Windows with clang-cl, run under wine (Linux)"
@@ -89,6 +91,12 @@ check-portable:
 	@set -e; for f in src/core/*.cpp src/panels/*.cpp src/mcp/*.cpp; do \
 	  $(CXX_HOST) -std=c++20 -fsyntax-only -DNDEBUG -isystem $(SDK_ROOT) -isystem $(SDK_ROOT)/foobar2000 $$f; \
 	done; echo "portable: ok"
+
+hooks:
+	python3 scripts/conventions-check.py install
+
+conventions-check:
+	python3 scripts/conventions-check.py all
 
 test:
 	CXX_HOST=$(CXX_HOST) ./scripts/run-unit-tests.sh host

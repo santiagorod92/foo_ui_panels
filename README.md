@@ -691,6 +691,11 @@ reference, this is what the project is developed and tested with today:
 The unit tests (`make test`) and the skin linter use the host compiler and need neither the SDK
 nor foobar2000.
 
+Run `make hooks` once after cloning: it installs the git hooks that run
+`scripts/conventions-check.py` (no code comments, one final newline, Conventional Commits, no AI
+attribution, CHANGELOG entry for a release), the same check CI's *Conventions* workflow runs on
+every PR. `make conventions-check` runs it by hand.
+
 ### Happy path: build it and try it live
 
 `make help` lists every target.
@@ -833,7 +838,7 @@ WIN_ARCH=x86 ./build.sh       # -> build-x86/foo_ui_panels.dll      (32-bit foob
 
 The ARM64 build is ARM64EC, the flavour foobar2000 v2 for Windows on ARM itself is built as, so
 it runs natively there instead of through x64 emulation. clang-cl gets there with a few
-adjustments, all in `CMakeLists.txt` and `cmake/clang-cl-win64.cmake` (the why is in `.claude/rules/build.md`): the
+adjustments, all in `CMakeLists.txt` and `cmake/clang-cl-win64.cmake` (the why is in `docs/agents/rules/build.md`): the
 SDK's x86-only intrinsics are stubbed, and the C runtime is linked dynamically: xwin's ARM64 UCRT
 has no ARM64EC objects, so `build.sh` generates an ARM64EC import library for it
 ([`scripts/ucrt-arm64ec-lib.sh`](scripts/ucrt-arm64ec-lib.sh)), and the runtime DLLs come from

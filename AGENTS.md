@@ -186,8 +186,21 @@ anything repo-specific stays in the repo's own sections.
   gotcha that reading the code won't reveal; history and detail go in the commit message.
 - **Agent instructions:** `AGENTS.md` is the project rules file for every coding agent. Claude Code
   reads it directly (since 2.1.277) as long as no `CLAUDE.md` exists in the repo or a parent folder,
-  so don't add one. Notes for one area live in `.claude/rules/` (Claude Code loads each with the
-  files its `paths:` cover; other agents open them by name) and workflows in `.claude/skills/`.
+  so don't add one. Notes for one area live in `docs/agents/rules/` (each one's `paths:` says which
+  files it covers; open it before touching them) and workflows in `docs/agents/skills/`. `.claude/`
+  stays untracked: `make hooks` links `.claude/rules` and `.claude/skills` there, so Claude Code
+  still loads them by path.
+- **Conventions check:** `scripts/conventions-check.py` (same file in every repo) checks what can
+  be checked mechanically: one final newline, no trailing whitespace or invisible Unicode, no code
+  comments (C++ raw strings and `tests/` script fixtures are data), Conventional Commit subjects
+  without AI attribution, a `CHANGELOG.md` section for the next version once a releasing commit
+  exists, `paths-ignore` against the files CI really uses, and the shared files against the sibling
+  checkouts (this section, `release-notes.sh`, `version.sh`, the vendored contract header).
+  `make hooks` (once per clone) installs the git hooks in `.githooks/` (pre-commit, commit-msg,
+  pre-push) and Claude Code's hooks from `docs/agents/claude-settings.json` (an edit is checked
+  as it's made, a commit is blocked until the git hooks are in). `make conventions-check` runs it
+  all; CI's `conventions.yml` runs it on every push and PR without the sibling checks. Shared
+  files changed in one repo fail the others' pre-push until they get the same change.
 - **README:** every user-visible change updates the README in the same change.
 - **Make targets:** a command run more than once, or with easy-to-forget flags, becomes a
   `make` target.
@@ -300,7 +313,7 @@ anything repo-specific stays in the repo's own sections.
   other same-author components") — add a symmetric note there for any new interface.
 
 ## Where the rest lives
-- Subsystem notes load with the files they cover, from `.claude/rules/`: `engine.md`, `platform.md`,
+- Subsystem notes load with the files they cover, from `docs/agents/rules/`: `engine.md`, `platform.md`,
   `panels.md`, `imports.md`, `mcp.md`, `build.md` (cross-compile gotchas), `ci-release.md`.
 - Runtime testing (Wine, macOS VM, Windows 11, `ui-test.sh`): the `vm-testing` skill.
 
