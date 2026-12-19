@@ -24,9 +24,7 @@ skins/
 *.user
 .cache/
 compile_commands.json
-.claude/*
-!.claude/rules/
-!.claude/skills/
+.claude/
 
 # python cache
 __pycache__/
