@@ -10,7 +10,7 @@ closed-source — this is a ground-up reimplementation aiming for skin compatibi
   The skin format was recovered from real skin files (fooAvA 1.05) and the original binaries —
   see `FORMAT.md`.
 - **SDK**: reupen/foobar2000-sdk-unmodified, kept outside the repo as siblings of the checkout
-  (`../foobar2000/`, `../pfc/`; see CLAUDE.md "Build"). Columns UI
+  (`../foobar2000/`, `../pfc/`; see AGENTS.md "Build"). Columns UI
   (https://github.com/reupen/columns_ui, LGPL-3.0) consulted as reference only.
 - **Target service**: Windows — full UI replacement via `user_interface` (SDK
   `foobar2000/SDK/ui.h`), the slot `foo_ui_classic` / Columns UI occupy. macOS — the same

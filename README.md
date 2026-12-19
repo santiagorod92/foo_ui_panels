@@ -810,7 +810,8 @@ Together with `make win11-test` / `win11-shot` and `make mac-vm-test` / `mac-vm-
 end to end with nothing but commands. A coding agent (the maintainer uses [Claude
 Code](https://claude.com/claude-code)) runs the same loop: build, click through the skin,
 take a screenshot and compare it with the expected render, on Wine, real Windows and macOS.
-[`CLAUDE.md`](CLAUDE.md) holds the project rules for such an agent. The golden render tests
+[`AGENTS.md`](AGENTS.md) holds the project rules for any such agent (Claude Code reads it through
+`CLAUDE.md`). The golden render tests
 (`make test`) catch drawing regressions without foobar2000 at all.
 
 The skin engine and every panel are platform-free C++ (`src/core`, `src/panels`) drawing through
@@ -832,7 +833,7 @@ WIN_ARCH=x86 ./build.sh       # -> build-x86/foo_ui_panels.dll      (32-bit foob
 
 The ARM64 build is ARM64EC, the flavour foobar2000 v2 for Windows on ARM itself is built as, so
 it runs natively there instead of through x64 emulation. clang-cl gets there with a few
-adjustments, all in `CMakeLists.txt` and `cmake/clang-cl-win64.cmake` (the why is in `CLAUDE.md`): the
+adjustments, all in `CMakeLists.txt` and `cmake/clang-cl-win64.cmake` (the why is in `.claude/rules/build.md`): the
 SDK's x86-only intrinsics are stubbed, and the C runtime is linked dynamically: xwin's ARM64 UCRT
 has no ARM64EC objects, so `build.sh` generates an ARM64EC import library for it
 ([`scripts/ucrt-arm64ec-lib.sh`](scripts/ucrt-arm64ec-lib.sh)), and the runtime DLLs come from
