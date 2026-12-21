@@ -3,6 +3,31 @@
 All notable changes to foo_ui_panels (Panels UI, reborn). Versions are the `v*` git tags; the
 GitHub release of each version has the downloadable `.fb2k-component`.
 
+## [1.36.0](https://github.com/santiagorod92/foo_ui_panels/compare/v1.35.0...v1.36.0) (2026-12-21)
+
+### Added
+- **Light and dark palettes in one skin**: any `color.*` key in the skin's `foo_ui_panels.ini`
+  can have a `.light` variant (`color.playlist.background.light = 246 246 246`) used in light
+  mode. On macOS it follows the system's (or foobar2000's) appearance, on Windows foobar2000's
+  dark mode setting, and the window repaints as soon as it changes. Scripts can check
+  `%pui_dark%`.
+- **Playlist header fonts**: `font.playlist_groups` sizes the album group headers and
+  `font.playlist_columns` the column header, separately from the rows (`font.playlists`). Same
+  format, 12 is the normal size.
+- **Flat playlists**: `playlist.flat = 1` draws the Playlist and Table Playlist panels with flat
+  fills, no striping and no shading, to match foobar2000's own lists.
+- **More playlist colours**: `color.playlist.selection` (selected rows), `color.playlist.playing`
+  (the playing row) and `color.playlist.header_background` (the column header).
+
+### Fixed
+- **Playlist rows are vertically centred**: with a larger `font.playlists` the grouped
+  playlist's row text sat at the top of the row.
+- **Copy Diagnostics names panel types as skins write them**: `Album list` and
+  `Playlist switcher` instead of `Album List` and `Playlist Switcher`, which don't pick the native
+  panels (`Album List` hosts foobar2000's own Album List element).
+
+Thanks to @c856450 for the reports and the patch these are based on.
+
 ## [1.35.0](https://github.com/santiagorod92/foo_ui_panels/compare/v1.34.0...v1.35.0) (2026-12-19)
 
 ### Added

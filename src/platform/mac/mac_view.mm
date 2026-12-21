@@ -801,6 +801,12 @@ std::string system_language() {
     return lang ? std::string(lang.UTF8String) : std::string();
 }
 
+bool dark_appearance() {
+    NSAppearance* a = NSApp ? NSApp.effectiveAppearance : nil;
+    NSAppearanceName n = a ? [a bestMatchFromAppearancesWithNames:@[ NSAppearanceNameAqua, NSAppearanceNameDarkAqua ]] : nil;
+    return n && [n isEqualToString:NSAppearanceNameDarkAqua];
+}
+
 std::string home_dir() {
     NSString* h = NSHomeDirectory();
     return h.fileSystemRepresentation ? h.fileSystemRepresentation : "";

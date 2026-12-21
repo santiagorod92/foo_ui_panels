@@ -9,6 +9,7 @@ long eval_expr(const std::string& in);
 
 gfx::Color parse_rgb(const char* s);
 bool parse_config_color(const std::string& v, gfx::Color& out);
+std::vector<std::string> color_config_keys(const std::string& panel, const std::string& role, bool dark);
 
 struct ConfigFont {
     std::string face;

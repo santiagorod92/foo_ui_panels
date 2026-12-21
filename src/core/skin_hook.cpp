@@ -127,6 +127,11 @@ public:
             if (found) o.write("1");
             return true;
         }
+        if (eq(name, len, "pui_dark")) {
+            found = m_e->m_dark;
+            if (found) o.write("1");
+            return true;
+        }
         if (eq(name, len, "pui_zoom")) {
             o.write(std::to_string(m_e->m_main ? (int)std::lround(m_e->m_main->zoom() * 100) : 100));
             return true;

@@ -43,6 +43,21 @@ TEST("parse_config_color: the ini formats") {
     CHECK(!parse_config_color("   ", c));
 }
 
+TEST("color_config_keys: the light variants win only in light appearance") {
+    using V = std::vector<std::string>;
+    CHECK(color_config_keys("playlist", "background", true) == V({ "color.playlist.background", "color.background" }));
+    CHECK(color_config_keys("playlist", "background", false)
+          == V({ "color.playlist.background.light", "color.background.light", "color.playlist.background", "color.background" }));
+}
+
+TEST("panel_kind_name: every native kind's name maps back to it") {
+    for (PanelKind k : { PanelKind::TrackDisplay, PanelKind::Seekbar, PanelKind::Volume, PanelKind::Spectrum,
+                         PanelKind::PeakMeter, PanelKind::AlbumArt, PanelKind::AlbumList, PanelKind::Lyrics,
+                         PanelKind::QuickSearch, PanelKind::LibraryTree, PanelKind::Biography, PanelKind::PlaylistManager })
+        CHECK(panel_kind(panel_kind_name(k)) == k);
+    CHECK(panel_kind("Album List") == PanelKind::Embedded);
+}
+
 TEST("parse_config_font: face, size and styles") {
     ConfigFont f;
     CHECK(parse_config_font(" Segoe UI , 13, Bold italic", f) == false);

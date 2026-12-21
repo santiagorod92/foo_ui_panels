@@ -93,6 +93,12 @@ bool parse_config_font(const std::string& v, ConfigFont& out) {
     return true;
 }
 
+std::vector<std::string> color_config_keys(const std::string& panel, const std::string& role, bool dark) {
+    const std::string own = "color." + panel + "." + role, shared = "color." + role;
+    if (dark) return { own, shared };
+    return { own + ".light", shared + ".light", own, shared };
+}
+
 const char* ui_font_kind(int kind) {
     static const char* const kinds[] = { "default", "tabs", "lists", "playlists", "statusbar", "console" };
     return kind >= 0 && kind < 6 ? kinds[kind] : nullptr;
@@ -212,10 +218,10 @@ const char* panel_kind_name(PanelKind k) {
     case PanelKind::Spectrum: return "Spectrum";
     case PanelKind::PeakMeter: return "Peak Meter";
     case PanelKind::AlbumArt: return "Album Art";
-    case PanelKind::AlbumList: return "Album List";
+    case PanelKind::AlbumList: return "Album list";
     case PanelKind::Lyrics: return "Lyric Show";
     case PanelKind::QuickSearch: return "Quick Search";
-    case PanelKind::LibraryTree: return "Playlist Switcher";
+    case PanelKind::LibraryTree: return "Playlist switcher";
     case PanelKind::Biography: return "Biography";
     case PanelKind::PlaylistManager: return "Playlist Manager";
     case PanelKind::Embedded: return "UI element";

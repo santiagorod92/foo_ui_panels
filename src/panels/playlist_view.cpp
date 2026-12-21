@@ -272,24 +272,34 @@ void PlaylistView::on_attached() {
     update_fonts();
 }
 
+static void fill_bar(gfx::Canvas& cv, bool flat, int x, int y, int w, int h, gfx::Color c) {
+    if (flat) cv.fill_rect(gfx::Rect{ x, y, w, h }, c);
+    else fill_gradient_v(cv, x, y, w, h, c);
+}
+
 void PlaylistView::update_fonts() {
-    ConfigFont cf;
-    const bool set = m_engine && m_engine->panel_ui_font(m_name, 3, cf, false);
-    m_face = set ? cf.face : "Segoe UI";
-    m_fontStyle = set ? cf.style : 0;
-    m_sc = list_scale(set ? cf.px : 0, kBaseFontPx);
-    const GroupedRows want = m_table ? GroupedRows(0, m_sc(kTableRowH)) : GroupedRows(m_sc(46), m_sc(19));
+    auto resolve = [this](const char* kind, const ListFont& fallback) {
+        ConfigFont cf;
+        if (!m_engine || !m_engine->panel_font(m_name, kind, cf)) return fallback;
+        return ListFont{ cf.face.empty() ? fallback.face : cf.face, cf.style, list_scale(cf.px, kBaseFontPx) };
+    };
+    m_rows = resolve("playlists", ListFont{});
+    m_groups = resolve("playlist_groups", m_rows);
+    m_columns = resolve("playlist_columns", m_rows);
+    const GroupedRows want = m_table ? GroupedRows(0, m_rows.sc(kTableRowH)) : GroupedRows(m_groups.sc(46), m_rows.sc(19));
     if (want.header_h() == m_layout.header_h() && want.row_h() == m_layout.row_h()) return;
     m_layout = want;
     m_dirty = true;
 }
 
-gfx::FontSpec PlaylistView::font(float px, bool bold) const {
-    gfx::FontSpec f{ m_face, px * m_sc.factor, false, bold || (m_fontStyle & 1) != 0 };
-    f.italic = (m_fontStyle & 2) != 0;
-    f.underline = (m_fontStyle & 4) != 0;
+gfx::FontSpec PlaylistView::font(const ListFont& lf, float px, bool bold) {
+    gfx::FontSpec f{ lf.face, px * lf.sc.factor, false, bold || (lf.style & 1) != 0 };
+    f.italic = (lf.style & 2) != 0;
+    f.underline = (lf.style & 4) != 0;
     return f;
 }
+
+bool PlaylistView::flat() const { return m_engine && m_engine->config().num("playlist.flat", 0) != 0; }
 
 const GroupedRows& PlaylistView::layout() {
     update_fonts();
@@ -339,9 +349,10 @@ void PlaylistView::paint(gfx::Canvas& cv) {
         }
     }
     if (!drewbg && m_engine) drewbg = m_engine->draw_canvas_snapshot(cv, *host());
-    if (!drewbg) fill_gradient_v(cv, 0, 0, W, H, col("background", gfx::Color(30, 30, 34)));
+    const bool isFlat = flat();
+    if (!drewbg) fill_bar(cv, isFlat, 0, 0, W, H, col("background", gfx::Color(30, 30, 34)));
 
-    const unsigned kLine = gfx::kSingleLine;
+    const unsigned kLine = gfx::kSingleLine | gfx::kVCenter;
 
     const GroupedRows& L = layout();
     const int HEADER_H = L.header_h(), ROW_H = L.row_h();
@@ -373,10 +384,11 @@ void PlaylistView::paint(gfx::Canvas& cv) {
         m_engine->set_view_state(scroll_state_key(), std::to_string(m_scroll));
     }
     const int top = header_h();
-    if (m_table) { paint_table(cv, W, H, top, hl); paint_header(cv, hl); return; }
+    const gfx::Color selc = col("selection", hl), playc = col("playing", hl);
+    if (m_table) { paint_table(cv, W, H, top, hl, selc, playc); paint_header(cv, hl); return; }
     const std::vector<CustomColumn> custom = custom_columns();
     std::vector<HeaderColumn> cells;
-    const ListScale& sc = m_sc;
+    const ListScale& sc = m_rows.sc;
     int titleR = W - sc(94) - 56;
     if (!custom.empty())
         for (auto& c : playlist_header_columns(W, has_stars(), custom, sc))
@@ -392,26 +404,27 @@ void PlaylistView::paint(gfx::Canvas& cv) {
         const t_size first = L.group_start(g), count = L.group_size(g);
         if (y + HEADER_H > 0) {
             metadb_handle_ptr h0; pm->playlist_get_item_handle(h0, pl, first);
+            const ListScale& gs = m_groups.sc;
             {
                 pfc::string8 cov = fmt(h0, g_pl.cover);
-                draw_cover_thumb(cv, cov.get_ptr(), h0, 160, 5, y + sc(4), sc(38), sc(38));
+                draw_cover_thumb(cv, cov.get_ptr(), h0, 160, 5, y + gs(4), gs(38), gs(38));
             }
-            const int textX = sc(38) + 12;
-            cv.set_font(font(15, true));
+            const int textX = gs(38) + 12;
+            cv.set_font(font(m_groups, 15, true));
             pfc::string8 art = fmt(h0, g_pl.artist);
-            cv.draw_text(art.get_ptr(), gfx::Rect::ltrb(textX, y + sc(2), W - sc(70), y + sc(18)), kLine | gfx::kEndEllipsis,
+            cv.draw_text(art.get_ptr(), gfx::Rect::ltrb(textX, y + gs(2), W - gs(70), y + gs(18)), kLine | gfx::kEndEllipsis,
                          col("text", gfx::Color(235, 240, 255)));
             const std::string cnt = trf("{0} TRACKS", { std::to_string(count) });
-            cv.set_font(font(12));
-            cv.draw_text(cnt, gfx::Rect::ltrb(W - sc(120), y + sc(3), W - 6, y + sc(18)), gfx::kAlignRight | kLine,
+            cv.set_font(font(m_groups, 12));
+            cv.draw_text(cnt, gfx::Rect::ltrb(W - gs(120), y + gs(3), W - 6, y + gs(18)), gfx::kAlignRight | kLine,
                          col("text_dim", gfx::Color(150, 170, 210)));
             pfc::string8 alb = fmt(h0, g_pl.album);
-            cv.draw_text(alb.get_ptr(), gfx::Rect::ltrb(textX, y + sc(18), W - sc(70), y + sc(32)), kLine | gfx::kEndEllipsis,
+            cv.draw_text(alb.get_ptr(), gfx::Rect::ltrb(textX, y + gs(18), W - gs(70), y + gs(32)), kLine | gfx::kEndEllipsis,
                          col("text_secondary", gfx::Color(200, 210, 235)));
             pfc::string8 yr = fmt(h0, g_pl.year);
-            cv.draw_text(yr.get_ptr(), gfx::Rect::ltrb(textX, y + sc(31), W - sc(70), y + sc(45)), kLine, col("text_dim", gfx::Color(140, 160, 200)));
+            cv.draw_text(yr.get_ptr(), gfx::Rect::ltrb(textX, y + gs(31), W - gs(70), y + gs(45)), kLine, col("text_dim", gfx::Color(140, 160, 200)));
             pfc::string8 gen = fmt(h0, g_pl.genre);
-            cv.draw_text(gen.get_ptr(), gfx::Rect::ltrb(W - sc(160), y + sc(31), W - 6, y + sc(45)),
+            cv.draw_text(gen.get_ptr(), gfx::Rect::ltrb(W - gs(160), y + gs(31), W - 6, y + gs(45)),
                          gfx::kAlignRight | kLine | gfx::kEndEllipsis, col("text_dim", gfx::Color(140, 160, 200)));
             cv.line(4, y + HEADER_H - 1, W - 4, y + HEADER_H - 1, col("separator", gfx::Color(40, 55, 90)));
         }
@@ -422,25 +435,25 @@ void PlaylistView::paint(gfx::Canvas& cv) {
                 bool playing = np.is_valid() && h == np;
                 bool selected = pm->playlist_is_item_selected(pl, idx);
                 if (playing) {
-                    fill_gradient_v(cv, 2, y, W - 4, ROW_H, hl);
+                    fill_bar(cv, isFlat, 2, y, W - 4, ROW_H, playc);
                 } else if (selected) {
-                    fill_alpha(cv, 2, y, W - 4, ROW_H, hl, 90);
+                    fill_alpha(cv, 2, y, W - 4, ROW_H, selc, 90);
                     auto lt = [](int v){ int r = v + 60; return r > 255 ? 255 : r; };
-                    cv.line(6, y + ROW_H - 1, W - 8, y + ROW_H - 1, gfx::Color(lt(hl.r), lt(hl.g), lt(hl.b)));
+                    if (!isFlat) cv.line(6, y + ROW_H - 1, W - 8, y + ROW_H - 1, gfx::Color(lt(selc.r), lt(selc.g), lt(selc.b)));
                 }
                 cv.set_font(font(12));
                 gfx::Color tc = (playing || selected) ? col("row_text_selected", gfx::Color(255, 255, 255))
                                                        : col("row_text", gfx::Color(205, 215, 235));
                 pfc::string8 line = fmt(h, rowScript);
-                cv.draw_text(line.get_ptr(), gfx::Rect::ltrb(10, y + 1, titleR, y + ROW_H), kLine | gfx::kEndEllipsis, tc);
+                cv.draw_text(line.get_ptr(), gfx::Rect::ltrb(10, y, titleR, y + ROW_H), kLine | gfx::kEndEllipsis, tc);
                 for (const auto& c : cells) {
                     const CustomColumn& cc = custom[c.col.custom];
                     pfc::string8 cell = fmt(h, script(cc.format));
-                    cv.draw_text(cell.get_ptr(), gfx::Rect::ltrb(c.x + 4, y + 1, c.x + c.w - 4, y + ROW_H),
+                    cv.draw_text(cell.get_ptr(), gfx::Rect::ltrb(c.x + 4, y, c.x + c.w - 4, y + ROW_H),
                                  kLine | gfx::kEndEllipsis | (cc.right ? gfx::kAlignRight : 0u), tc);
                 }
                 pfc::string8 ln = fmt(h, g_pl.len);
-                cv.draw_text(ln.get_ptr(), gfx::Rect::ltrb(W - sc(46), y + 1, W - 8, y + ROW_H), gfx::kAlignRight | kLine, tc);
+                cv.draw_text(ln.get_ptr(), gfx::Rect::ltrb(W - sc(46), y, W - 8, y + ROW_H), gfx::kAlignRight | kLine, tc);
                 int r = ((int)idx == m_hover_row)
                             ? m_hover_stars
                             : atoi(fmt(h, g_pl.rating).get_ptr());
@@ -463,11 +476,12 @@ void PlaylistView::paint(gfx::Canvas& cv) {
     if (top > 0) paint_header(cv, hl);
 }
 
-void PlaylistView::paint_table(gfx::Canvas& cv, int W, int H, int top, gfx::Color hl) {
+void PlaylistView::paint_table(gfx::Canvas& cv, int W, int H, int top, gfx::Color hl, gfx::Color selc, gfx::Color playc) {
     const t_size pl = sync_playlist();
     auto col = [this](const char* role, gfx::Color def) { return m_engine ? m_engine->color("playlist", role, def) : def; };
     const GroupedRows& L = layout();
     const int ROW_H = L.row_h();
+    const bool isFlat = flat();
     auto pm = playlist_manager::get();
     const int n = pl == pfc_infinite ? 0 : (int)pm->playlist_get_item_count(pl);
     metadb_handle_ptr np; playback_control::get()->get_now_playing(np);
@@ -481,9 +495,9 @@ void PlaylistView::paint_table(gfx::Canvas& cv, int W, int H, int top, gfx::Colo
         metadb_handle_ptr h; pm->playlist_get_item_handle(h, pl, idx);
         const bool playing = np.is_valid() && h == np;
         const bool selected = pm->playlist_is_item_selected(pl, idx);
-        if (playing)       fill_gradient_v(cv, 2, y, W - 4, ROW_H, hl);
-        else if (selected) fill_alpha(cv, 2, y, W - 4, ROW_H, hl, 90);
-        else if (idx % 2)  fill_alpha(cv, 0, y, W, ROW_H, gfx::Color(255, 255, 255), 6);
+        if (playing)                fill_bar(cv, isFlat, 2, y, W - 4, ROW_H, playc);
+        else if (selected)          fill_alpha(cv, 2, y, W - 4, ROW_H, selc, 90);
+        else if (idx % 2 && !isFlat) fill_alpha(cv, 0, y, W, ROW_H, gfx::Color(255, 255, 255), 6);
         const gfx::Color tc = (playing || selected) ? col("row_text_selected", gfx::Color(255, 255, 255))
                                                     : col("row_text", gfx::Color(205, 215, 235));
         for (const auto& c : cols) {
@@ -513,8 +527,8 @@ void PlaylistView::paint_table(gfx::Canvas& cv, int W, int H, int top, gfx::Colo
 }
 
 int PlaylistView::header_h() const {
-    if (m_table) return m_sc(kTableHeaderH);
-    return m_engine && m_engine->config().num("playlist.header", 0) ? m_sc(20) : 0;
+    if (m_table) return m_columns.sc(kTableHeaderH);
+    return m_engine && m_engine->config().num("playlist.header", 0) ? m_columns.sc(20) : 0;
 }
 
 int PlaylistView::view_h() const {
@@ -524,9 +538,12 @@ int PlaylistView::view_h() const {
 void PlaylistView::paint_header(gfx::Canvas& cv, gfx::Color hl) {
     const int W = cv.width(), HH = header_h();
     auto col = [this](const char* role, gfx::Color def) { return m_engine ? m_engine->color("playlist", role, def) : def; };
-    cv.fill_rect(gfx::Rect{ 0, 0, W, HH }, col("background", gfx::Color(30, 30, 34)));
-    fill_alpha(cv, 0, 0, W, HH, gfx::Color(0, 0, 0), 90);
-    cv.set_font(font(12));
+    gfx::Color bg(30, 30, 34);
+    const bool ownBg = m_engine && m_engine->configured_color("playlist", "header_background", bg);
+    if (!ownBg) bg = col("background", bg);
+    cv.fill_rect(gfx::Rect{ 0, 0, W, HH }, bg);
+    if (!ownBg && !flat()) fill_alpha(cv, 0, 0, W, HH, gfx::Color(0, 0, 0), 90);
+    cv.set_font(font(m_columns, 12));
     const gfx::Color sep = col("separator", gfx::Color(40, 55, 90));
     const std::vector<CustomColumn> custom = custom_columns();
     for (const auto& c : columns(W)) {
@@ -654,7 +671,7 @@ int PlaylistView::star_under(int x) const {
         return 0;
     }
     if (!has_stars() || !host()) return 0;
-    return star_at(star_strip(host()->bounds().w, m_sc), x);
+    return star_at(star_strip(host()->bounds().w, m_rows.sc), x);
 }
 
 void PlaylistView::on_click(int x, int y, bool dbl, bool shift, bool ctrl) {

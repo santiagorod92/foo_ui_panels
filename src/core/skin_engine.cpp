@@ -542,8 +542,9 @@ int SkinEngine::theme_index() const {
 }
 
 bool SkinEngine::configured_color(const char* panel, const char* role, gfx::Color& out) const {
-    return parse_config_color(m_st.cfg.str(std::string("color.") + panel + "." + role), out)
-        || parse_config_color(m_st.cfg.str(std::string("color.") + role), out);
+    for (const std::string& key : color_config_keys(panel, role, m_dark))
+        if (parse_config_color(m_st.cfg.str(key), out)) return true;
+    return false;
 }
 
 gfx::Color SkinEngine::color(const char* panel, const char* role, gfx::Color def) const {
@@ -635,9 +636,13 @@ bool SkinEngine::panel_ui_colour(const std::string& name, int kind, gfx::Color& 
 bool SkinEngine::panel_ui_font(const std::string& name, int kind, ConfigFont& out, bool or_default) const {
     const char* k = ui_font_kind(kind);
     if (!k) return false;
-    for (const std::string& key : { "font." + name + "." + k, std::string("font.") + k })
+    return panel_font(name, k, out) || (or_default && parse_config_font(m_st.cfg.str("font.default"), out));
+}
+
+bool SkinEngine::panel_font(const std::string& name, const std::string& kind, ConfigFont& out) const {
+    for (const std::string& key : { "font." + name + "." + kind, "font." + kind })
         if (parse_config_font(m_st.cfg.str(key), out)) return true;
-    return or_default && parse_config_font(m_st.cfg.str("font.default"), out);
+    return false;
 }
 
 void SkinEngine::refresh_overlays() {

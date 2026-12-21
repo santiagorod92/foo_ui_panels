@@ -165,6 +165,7 @@ bool copy_to_clipboard(const std::string& text);
 std::string os_version();
 std::string wine_version();
 std::string system_language();
+bool dark_appearance();
 std::string home_dir();
 std::vector<int> collation_ranks(const std::vector<std::string>& keys);
 void open_text_editor(MainWindow& root, const std::string& key, const std::string& title,

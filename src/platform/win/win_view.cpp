@@ -4,6 +4,7 @@
 #include <shlobj.h>
 #include <shellapi.h>
 #include <richedit.h>
+#include "dark_mode.h"
 #include "../../core/skin_lint.h"
 #include "../../core/i18n.h"
 #include "../../core/fs_util.h"
@@ -776,6 +777,8 @@ std::string system_language() {
     if (LCIDToLocaleName(MAKELCID(GetUserDefaultUILanguage(), SORT_DEFAULT), name, LOCALE_NAME_MAX_LENGTH, 0) <= 0) return {};
     return narrow(name);
 }
+
+bool dark_appearance() { return win::dark::enabled(); }
 
 std::string home_dir() {
     wchar_t buf[MAX_PATH] = {};

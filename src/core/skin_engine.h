@@ -62,6 +62,8 @@ public:
     bool panel_backdrop(const std::string& name, uint32_t* pargb, int w, int h) const;
     bool panel_ui_colour(const std::string& name, int kind, gfx::Color& out) const;
     bool panel_ui_font(const std::string& name, int kind, ConfigFont& out, bool or_default = true) const;
+    bool panel_font(const std::string& name, const std::string& kind, ConfigFont& out) const;
+    bool dark_appearance() const { return m_dark; }
 
     void render(gfx::Canvas& cv, int width, int height);
     std::string eval_text(const std::string& expr);
@@ -205,6 +207,7 @@ private:
     std::string m_mainPath;
     FileTimes m_fileTimes;
     unsigned long long m_nextScan = 0;
+    bool m_dark = true;
     std::string m_popupFile;
     unsigned long long m_previewAt = 0, m_previewBy = 0;
     void save_preview();

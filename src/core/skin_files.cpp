@@ -41,6 +41,7 @@ std::string SkinEngine::first_run_setup(const std::string& dir) {
 }
 
 bool SkinEngine::load_skin(const std::string& dirIn) {
+    m_dark = ui::dark_appearance();
     start_logging();
     const std::string dir = first_run_setup(dirIn);
     log::note("skin", "loading skin " + dir);
@@ -134,6 +135,10 @@ void SkinEngine::save_preview() {
 void SkinEngine::check_skin_changes() {
     apply_skin_size();
     save_preview();
+    if (const bool dark = ui::dark_appearance(); dark != m_dark) {
+        m_dark = dark;
+        repaint_all();
+    }
     if (m_wizard || m_st.base.empty() || tick_ms() < m_nextScan) return;
     m_nextScan = tick_ms() + 1000;
     FileTimes now = scan_skin_files();
