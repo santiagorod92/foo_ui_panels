@@ -10,6 +10,8 @@ The original Panels UI (`foo_ui_panels`) stopped at foobar2000 0.9.5.2 and was n
 as source. This is a from-scratch reimplementation for foobar2000 v2, built with one concrete
 goal: making the **fooAvA** skin fully usable again on a current foobar2000.
 
+[![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/santirod)
+
 ## Start here
 
 New to foobar2000 skins? This is the whole picture in plain words.
@@ -884,6 +886,14 @@ GitHub release whose notes are the changelog, with the multi-arch `.fb2k-compone
 (Windows x64 + ARM64EC + x86, macOS universal), which is then
 published to foobar2000.org. [`CHANGELOG.md`](CHANGELOG.md) has the full history, every version
 in detail. Changes reach `main` through pull requests.
+
+## Support
+
+Panels UI is free and open source, and I build it in my spare time. If it's useful to you,
+you can buy me a coffee on [Ko-fi](https://ko-fi.com/santirod): it helps me keep testing on every
+platform, follow foobar2000 SDK updates and add what the community asks for.
+
+[![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/santirod)
 
 ## License
 
