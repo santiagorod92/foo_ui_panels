@@ -5,7 +5,7 @@ for **foobar2000 v2 — Windows x64 + ARM64EC + x86, macOS (universal)**. Origin
 See `DESIGN.md` for roadmap/facts, `FORMAT.md` for legacy type→DUI mapping.
 
 ## Working rule: every change is cross-platform
-Port started 2026-09-29 (foo_navidrome's rule, its AGENTS.md "Working rule"): every feature/fix
+Same rule as foo_navidrome (its AGENTS.md "Working rule"): every feature/fix
 lands on BOTH platforms, all builds + CI legs green, release zip = `mac/` bundle + `x64/` +
 `arm64ec/` DLLs + the x86 DLL at the zip root (fb2k's 32-bit slot).
 - Logic (script engine, panels, models, actions) is platform-free C++ in `src/core` /
@@ -318,7 +318,7 @@ anything repo-specific stays in the repo's own sections.
 - Runtime testing (Wine, macOS VM, Windows 11, `ui-test.sh`): the `vm-testing` skill.
 
 ## Repo conventions
-- Remote: `origin` → github.com/santiagorod92/foo_ui_panels (private). Branch `main`.
+- Remote: `origin` → github.com/santiagorod92/foo_ui_panels. Branch `main`.
 - **Commits: author Santiago Rodriguez <santiagom9992@gmail.com> ONLY — no Co-Authored-By trailer.**
 - **Don't push per-step.** Iterate locally; push only at end of an iteration round or on request.
 - **No code comments**: `src/`, `tests/` (not `tests/golden`, `tests/skins` data), `scripts/`,
