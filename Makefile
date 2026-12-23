@@ -1,4 +1,4 @@
-.PHONY: help hooks conventions-check build build-arm64ec build-x86 deploy launch run kill clean check-portable test i18n-check i18n-missing skin-lint fcl-skin fooava-skin pui-skin docs mac-build mac-vm mac-vm-open mac-vm-test mac-vm-skin mac-vm-navidrome mac-vm-navidrome-config \
+.PHONY: help hooks conventions-check graph build build-arm64ec build-x86 deploy launch run kill clean check-portable test i18n-check i18n-missing skin-lint fcl-skin fooava-skin pui-skin docs mac-build mac-vm mac-vm-open mac-vm-test mac-vm-skin mac-vm-navidrome mac-vm-navidrome-config \
 	ui ui-smoke ui-bridge ui-mcp ui-compare mac-vm-smoke mac-vm-bridge mac-vm-mcp win11-smoke win11 win11-open win11-test win11-release win11-skin \
 	win-test win11-arm win11-arm-deploy win11-arm-skin win11-arm-test
 
@@ -17,6 +17,7 @@ help:
 	@echo "  test            build + run the host-side unit tests (tests/, ASan/UBSan; Linux and macOS)"
 	@echo "  hooks           install the git hooks (.githooks) and Claude Code hooks, link .claude/rules and skills; once per clone"
 	@echo "  conventions-check scripts/conventions-check.py: files, commits, CHANGELOG, paths-ignore, shared files vs ../ siblings"
+	@echo "  graph           graphify-out/: code graph of the repo (graphify, tree-sitter only, no LLM)"
 	@echo "  i18n-check      every tr()/N_() UI string is translated into every language (also run by the unit tests)"
 	@echo "  i18n-missing    print the UI strings missing a translation (ARGS=<code> for one language)"
 	@echo "  win-test        the same unit tests built for Windows with clang-cl, run under wine (Linux)"
@@ -97,6 +98,10 @@ hooks:
 
 conventions-check:
 	python3 scripts/conventions-check.py all
+
+graph:
+	graphify extract . --code-only
+	graphify cluster-only . --no-label
 
 test:
 	CXX_HOST=$(CXX_HOST) ./scripts/run-unit-tests.sh host
