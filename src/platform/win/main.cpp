@@ -646,7 +646,8 @@ private:
         }
         case WM_NCPAINT:
         case WM_NCACTIVATE: {
-            const LRESULT r = DefWindowProcW(wnd, msg, wp, lp);
+            const bool keep_frame = msg == WM_NCACTIVATE && frameless_top(wnd);
+            const LRESULT r = DefWindowProcW(wnd, msg, wp, keep_frame ? -1 : lp);
             pui::win::dark::paint_menubar_line(wnd);
             return r;
         }

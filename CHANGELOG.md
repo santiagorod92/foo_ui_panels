@@ -3,6 +3,14 @@
 All notable changes to foo_ui_panels (Panels UI, reborn). Versions are the `v*` git tags; the
 GitHub release of each version has the downloadable `.fb2k-component`.
 
+## [1.36.2](https://github.com/santiagorod92/foo_ui_panels/compare/v1.36.1...v1.36.2) (2026-12-24)
+
+### Fixed
+- **The strip at the top of the window no longer comes back on focus changes** (Windows): with
+  the title bar hidden, switching to another window and back redrew the top of the frame over
+  the skin until the window was resized
+  ([#40](https://github.com/santiagorod92/foo_ui_panels/issues/40)).
+
 ## [1.36.1](https://github.com/santiagorod92/foo_ui_panels/compare/v1.36.0...v1.36.1) (2026-12-24)
 
 ### Fixed
