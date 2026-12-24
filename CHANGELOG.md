@@ -3,6 +3,17 @@
 All notable changes to foo_ui_panels (Panels UI, reborn). Versions are the `v*` git tags; the
 GitHub release of each version has the downloadable `.fb2k-component`.
 
+## [1.36.1](https://github.com/santiagorod92/foo_ui_panels/compare/v1.36.0...v1.36.1) (2026-12-24)
+
+### Fixed
+- **No strip along the top of the window when a skin hides the title bar** (Windows): with
+  `$windowstyle(hidetitlebar)` and no menu bar, Windows drew the top of the resize frame as a
+  thin strip the skin couldn't paint over. The skin now reaches the top edge, which still resizes
+  the window ([#40](https://github.com/santiagorod92/foo_ui_panels/issues/40)).
+- **`pvar.once.menubar = 0` hides the menu bar on the skin's first load**: the window applied the
+  `menubar` variable before the skin's `pvar.once` values were set, so the menu bar stayed until
+  the next start.
+
 ## [1.36.0](https://github.com/santiagorod92/foo_ui_panels/compare/v1.35.0...v1.36.0) (2026-12-21)
 
 ### Added

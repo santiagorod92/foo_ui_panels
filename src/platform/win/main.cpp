@@ -279,6 +279,7 @@ private:
     pui::win::TrayIcon m_tray;
     std::unique_ptr<pui::win::dark::WindowTheme> m_theme;
     int         m_sizeEdges = 0;
+    int         m_topInset  = 0;
     POINT       m_sizeFrom{};
     pui::EdgeRect m_sizeStart;
 
@@ -295,6 +296,10 @@ private:
         case HTBOTTOMRIGHT: return kEdgeBottom | kEdgeRight;
         default: return 0;
         }
+    }
+    static bool frameless_top(HWND wnd) {
+        const LONG_PTR style = GetWindowLongPtrW(wnd, GWL_STYLE);
+        return !(style & WS_CAPTION) && (style & WS_THICKFRAME) && !IsZoomed(wnd) && !GetMenu(wnd);
     }
     static bool under_wine() {
         static const bool wine = !pui::ui::wine_version().empty();
@@ -491,8 +496,30 @@ private:
                 return 0;
             }
             break;
+        case WM_NCCALCSIZE:
+            if (self && wp) {
+                auto* p = reinterpret_cast<NCCALCSIZE_PARAMS*>(lp);
+                const RECT before = p->rgrc[0];
+                const LRESULT r = DefWindowProcW(wnd, msg, wp, lp);
+                self->m_topInset = 0;
+                if (frameless_top(wnd)) {
+                    self->m_topInset = before.bottom - p->rgrc[0].bottom;
+                    p->rgrc[0].top = before.top;
+                }
+                return r;
+            }
+            break;
         case WM_NCHITTEST: {
             const LRESULT ht = DefWindowProcW(wnd, msg, wp, lp);
+            if (self && ht == HTCLIENT && self->m_topInset > 0 && frameless_top(wnd)) {
+                RECT wr; GetWindowRect(wnd, &wr);
+                const int x = GET_X_LPARAM(lp), y = GET_Y_LPARAM(lp), band = self->m_topInset;
+                if (y < wr.top + band) {
+                    if (x < wr.left + band * 2) return HTTOPLEFT;
+                    if (x >= wr.right - band * 2) return HTTOPRIGHT;
+                    return HTTOP;
+                }
+            }
             if (ht == HTMENU && MenuItemFromPoint(wnd, GetMenu(wnd), POINT{ GET_X_LPARAM(lp), GET_Y_LPARAM(lp) }) < 0)
                 return HTCAPTION;
             return ht;

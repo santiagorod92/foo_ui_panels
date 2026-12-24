@@ -52,6 +52,7 @@ bool SkinEngine::load_skin(const std::string& dirIn) {
     if (!m_st.cfg.empty()) log::console(log::Level::Info, "skin", std::string("skin config ") + SkinConfig::kFileName + " loaded");
     if (!m_pvars_loaded) { load_pvars(); m_pvars_loaded = true; }
     seed_pvars();
+    if (m_main) m_main->set_menubar_visible(pvar_int("menubar", 1) != 0);
     std::string why;
     m_mainPath = resolve_main_script(dir, m_st.cfg, &why);
     if (!why.empty()) log::console(log::Level::Warn, "skin", why);

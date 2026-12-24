@@ -414,6 +414,8 @@ draws its minimize, maximize, restore, close, arrow and check glyphs as the matc
   theme live, also with Panels UI as the UI module).
 - Windows: the empty part of the menu bar works like the title bar: drag it to move the window
   (handy with skins that hide the title bar), double-click it to maximize.
+- Windows: a skin that hides the title bar (and the menu bar) gets no frame strip along the top
+  of the window; that edge and its corners still resize it.
 - Album browser / cover flow: type to search by artist or album (Backspace edits, Esc clears),
   right-click empty space to sort by artist, album, year, decade or recently added (remembered), arrow
   keys / Page Up/Down / Home/End move through the grid.
