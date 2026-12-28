@@ -61,6 +61,7 @@ private:
 };
 
 std::map<std::string, std::pair<CTFontRef, bool>> g_fonts;
+std::map<std::string, std::string> g_fontAliases;
 std::mutex g_fontMx;
 
 bool same_name(CFStringRef a, const std::string& b) {
@@ -159,6 +160,22 @@ std::pair<CTFontRef, bool> cached_font(const std::string& face, CGFloat px, bool
     bool matched = same_name(fam, face) || same_name(full, face);
     if (fam) CFRelease(fam);
     if (full) CFRelease(full);
+    std::string lowered = face;
+    for (char& c : lowered) c = (char)std::tolower((unsigned char)c);
+    auto alias = matched ? g_fontAliases.end() : g_fontAliases.find(lowered);
+    if (alias != g_fontAliases.end()) {
+        CFStringRef ps = CFStringCreateWithCString(nullptr, alias->second.c_str(), kCFStringEncodingUTF8);
+        if (CTFontRef a = ps ? CTFontCreateWithName(ps, px, nullptr) : nullptr) {
+            CFStringRef got = CTFontCopyPostScriptName(a);
+            if (got && CFStringCompare(got, ps, 0) == kCFCompareEqualTo) {
+                CFRelease(f);
+                f = a;
+                matched = true;
+            } else CFRelease(a);
+            if (got) CFRelease(got);
+        }
+        if (ps) CFRelease(ps);
+    }
     const Substitute sub = matched ? Substitute{} : windows_substitute(face);
     if (sub.kind != Substitute::None) {
         CTFontRef s = nullptr;
@@ -408,6 +425,25 @@ void platform_images_shutdown() {
     std::lock_guard<std::mutex> lk(g_fontMx);
     for (auto& kv : g_fonts) if (kv.second.first) CFRelease(kv.second.first);
     g_fonts.clear();
+}
+
+void register_font_alias(const std::string& family, const std::string& postscript) {
+    std::string key = family;
+    for (char& c : key) c = (char)std::tolower((unsigned char)c);
+    std::lock_guard<std::mutex> lk(g_fontMx);
+    g_fontAliases.emplace(key, postscript);
+}
+
+void fonts_changed() {
+    std::lock_guard<std::mutex> lk(g_fontMx);
+    for (auto it = g_fonts.begin(); it != g_fonts.end();) {
+        if (it->second.second) {
+            ++it;
+            continue;
+        }
+        if (it->second.first) CFRelease(it->second.first);
+        it = g_fonts.erase(it);
+    }
 }
 
 CGCanvas::CGCanvas(int w, int h, double scale) : m_w(w), m_h(h), m_scale(scale > 0 ? scale : 1.0) {

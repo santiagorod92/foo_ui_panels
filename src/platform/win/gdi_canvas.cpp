@@ -5,6 +5,7 @@
 #include <cmath>
 #include <map>
 #include <mutex>
+#include <vector>
 
 namespace pui::gfx {
 
@@ -119,6 +120,7 @@ private:
 };
 
 std::map<std::string, HFONT> g_fonts;
+std::vector<HFONT> g_retiredFonts;
 std::mutex g_fontMx;
 
 HFONT cached_font(const std::wstring& face, int height, bool bold, bool italic, bool underline) {
@@ -368,6 +370,16 @@ void platform_images_shutdown() {
 void gdi_fonts_shutdown() {
     std::lock_guard<std::mutex> lk(g_fontMx);
     for (auto& kv : g_fonts) if (kv.second) DeleteObject(kv.second);
+    g_fonts.clear();
+    for (HFONT f : g_retiredFonts) DeleteObject(f);
+    g_retiredFonts.clear();
+}
+
+void register_font_alias(const std::string&, const std::string&) {}
+
+void fonts_changed() {
+    std::lock_guard<std::mutex> lk(g_fontMx);
+    for (auto& kv : g_fonts) if (kv.second) g_retiredFonts.push_back(kv.second);
     g_fonts.clear();
 }
 

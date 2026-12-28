@@ -3,6 +3,13 @@
 All notable changes to foo_ui_panels (Panels UI, reborn). Versions are the `v*` git tags; the
 GitHub release of each version has the downloadable `.fb2k-component`.
 
+## [1.36.3](https://github.com/santiagorod92/foo_ui_panels/compare/v1.36.2...v1.36.3) (2026-12-27)
+
+### Changed
+- The drawing code shared with JS Panel now picks up fonts installed while foobar2000 is running,
+  and on macOS finds a font by the family name Windows gives it, for JS Panel 1.23.0. Panels UI
+  itself works as before.
+
 ## [1.36.2](https://github.com/santiagorod92/foo_ui_panels/compare/v1.36.1...v1.36.2) (2026-12-24)
 
 ### Fixed

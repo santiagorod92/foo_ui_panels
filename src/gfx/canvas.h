@@ -110,6 +110,8 @@ std::unique_ptr<Canvas> pixels_canvas(Pixels& px, double scale = 1.0);
 ImagePtr decode_image_file(const std::string& utf8_path);
 ImagePtr decode_image_memory(const void* data, size_t size);
 void platform_images_shutdown();
+void fonts_changed();
+void register_font_alias(const std::string& family, const std::string& postscript);
 ImagePtr resample_image(const Image& img, int pw, int ph);
 bool encode_png_file(const Image& img, const std::string& utf8_path, int maxWidth);
 
