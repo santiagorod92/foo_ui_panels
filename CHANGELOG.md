@@ -3,6 +3,17 @@
 All notable changes to foo_ui_panels (Panels UI, reborn). Versions are the `v*` git tags; the
 GitHub release of each version has the downloadable `.fb2k-component`.
 
+## [1.37.0](https://github.com/santiagorod92/foo_ui_panels/compare/v1.36.3...v1.37.0) (2026-12-29)
+
+### Highlights
+- **Updates install themselves.** Once a day, shortly after foobar2000 starts, the component
+  looks for new releases of Panels UI, JS Panel and Navidrome (the ones you have installed),
+  shows what changed and, if you say yes, downloads them, checks their SHA-256 checksum and has
+  foobar2000 install them when it restarts, on Windows and macOS. *View › Panels UI › Check for
+  updates...*, or the button of the same name in the Diagnostics tab of Preferences › Display ›
+  Panels UI (reborn), checks right away; *Check for updates automatically* turns the daily check
+  off.
+
 ## [1.36.3](https://github.com/santiagorod92/foo_ui_panels/compare/v1.36.2...v1.36.3) (2026-12-27)
 
 ### Changed

@@ -6,6 +6,7 @@
 #include "../../core/ui_logic.h"
 #include "../../core/diagnostics.h"
 #include "../../ui/view.h"
+#include "../../update/updater.h"
 #include <algorithm>
 #include <cmath>
 #include <string>
@@ -319,10 +320,11 @@ NSStackView* column(NSArray<NSView*>* views) {
     NSButton* show = [NSButton buttonWithTitle:ns(text::kShowLog) target:self action:@selector(showLog:)];
     NSButton* report = [NSButton buttonWithTitle:ns(text::kReportIssue) target:self action:@selector(reportIssue:)];
     NSStackView* buttons = [NSStackView stackViewWithViews:@[ copy, show, report ]];
+    NSButton* updates = [NSButton buttonWithTitle:ns(text::kCheckUpdates) target:self action:@selector(checkUpdates:)];
     _diagStatus = note(@"");
     _logPath = note(@"");
     _logPath.selectable = YES;
-    return column(@[ note(ns(text::kDiagNote)), _verboseCheck, note(ns(text::kVerboseNote)), buttons, _diagStatus, _logPath ]);
+    return column(@[ note(ns(text::kDiagNote)), _verboseCheck, note(ns(text::kVerboseNote)), buttons, updates, _diagStatus, _logPath ]);
 }
 
 - (void)refresh {
@@ -404,6 +406,7 @@ NSStackView* column(NSArray<NSView*>* views) {
     if (!log.empty()) pui::ui::reveal_in_file_manager(log);
 }
 - (void)reportIssue:(id)sender { pui::ui::open_url(pui::new_issue_url()); }
+- (void)checkUpdates:(id)sender { pui::update::check_now(true); }
 
 - (void)saveScript:(id)sender { _model->set_script(utf8(_scriptView.string)); [self commit]; }
 - (void)revertScript:(id)sender { _scriptView.string = ns(_model->script()); }

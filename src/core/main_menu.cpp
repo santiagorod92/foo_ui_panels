@@ -3,6 +3,8 @@
 #include "skin_paths.h"
 #include "ui_logic.h"
 #include "ui_settings.h"
+#include "log.h"
+#include "../update/updater.h"
 
 namespace pui {
 
@@ -233,4 +235,17 @@ private:
 FB2K_SERVICE_FACTORY(skin_commands);
 
 }
+
+const update::Host& update::host() {
+    static const Host h{
+        "foo_ui_panels",
+        g_group_panels,
+        { 0xf71b883b, 0x0358, 0x453f, { 0x9c, 0x13, 0x81, 0xa2, 0x91, 0xfb, 0x70, 0x06 } },
+        { 0xc5eb6dc8, 0xc96f, 0x4aa1, { 0x98, 0x98, 0xc1, 0x70, 0x9d, 0xa1, 0x32, 0x25 } },
+        [](const char* english) { return tr(english); },
+        [](bool warning, const std::string& m) { warning ? log::warn("update", m) : log::info("update", m); },
+    };
+    return h;
+}
+
 }

@@ -90,6 +90,7 @@ file(GLOB COMP_SRC CONFIGURE_DEPENDS
   "${CMAKE_SOURCE_DIR}/src/core/*.cpp"
   "${CMAKE_SOURCE_DIR}/src/panels/*.cpp"
   "${CMAKE_SOURCE_DIR}/src/mcp/*.cpp"
+  "${CMAKE_SOURCE_DIR}/src/update/*.cpp"
   "${CMAKE_SOURCE_DIR}/src/platform/${PLATFORM_DIR}/*.cpp"
   "${CMAKE_SOURCE_DIR}/src/platform/${PLATFORM_DIR}/*.mm")
 file(GLOB THIRD_PARTY_SRC "${CMAKE_SOURCE_DIR}/third_party/*/*.c")

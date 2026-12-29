@@ -92,6 +92,7 @@ inline constexpr const char* kCopyFailed = N_("Couldn't copy the diagnostics to 
 inline constexpr const char* kOpenLogFolder = N_("Open Log Folder");
 inline constexpr const char* kShowLog = N_("Show Log in Finder");
 inline constexpr const char* kReportIssue = N_("Report an Issue...");
+inline constexpr const char* kCheckUpdates = N_("Check for updates...");
 inline constexpr const char* kLogFile = N_("Log file:");
 inline constexpr const char* kNoLog = N_("(not open yet)");
 inline constexpr const char* kBrowse = N_("Browse...");

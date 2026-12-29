@@ -89,7 +89,7 @@ SDK_ROOT ?= $(shell ./scripts/toolchain.sh | sed -n 's/^SDK_ROOT=//p')
 CXX_HOST ?= clang++
 CC_HOST ?= clang
 check-portable:
-	@set -e; for f in src/core/*.cpp src/panels/*.cpp src/mcp/*.cpp; do \
+	@set -e; for f in src/core/*.cpp src/panels/*.cpp src/mcp/*.cpp src/update/*.cpp; do \
 	  $(CXX_HOST) -std=c++20 -fsyntax-only -DNDEBUG -isystem $(SDK_ROOT) -isystem $(SDK_ROOT)/foobar2000 $$f; \
 	done; echo "portable: ok"
 

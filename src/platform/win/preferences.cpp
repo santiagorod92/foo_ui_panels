@@ -8,6 +8,7 @@
 #include "../../core/skin_paths.h"
 #include "../../core/diagnostics.h"
 #include "../../ui/view.h"
+#include "../../update/updater.h"
 #include <shlobj.h>
 #include <commctrl.h>
 #include <commdlg.h>
@@ -62,7 +63,7 @@ enum {
     kIdFontFaceEdit = 1030, kIdFontSizeEdit = 1031, kIdFontPickBtn = 1032,
     kIdAccentSwatch = 1033, kIdAccentPickBtn = 1034, kIdAccentClearBtn = 1035,
     kIdTab = 1040,
-    kIdVerbose = 1050, kIdCopyDiag = 1051, kIdOpenLog = 1052, kIdReportIssue = 1053,
+    kIdVerbose = 1050, kIdCopyDiag = 1051, kIdOpenLog = 1052, kIdReportIssue = 1053, kIdCheckUpdates = 1054,
     kIdMcpEnabled = 1060, kIdMcpEye = 1061, kIdMcpNewToken = 1062, kIdMcpClient = 1063, kIdMcpCopy = 1064,
 };
 
@@ -230,6 +231,7 @@ private:
         m_copyDiagBtn = child(p, L"BUTTON", w(prefs_text::kCopyDiagnostics).c_str(), WS_TABSTOP, kIdCopyDiag);
         m_openLogBtn = child(p, L"BUTTON", w(prefs_text::kOpenLogFolder).c_str(), WS_TABSTOP, kIdOpenLog);
         m_reportBtn = child(p, L"BUTTON", w(prefs_text::kReportIssue).c_str(), WS_TABSTOP, kIdReportIssue);
+        m_updatesBtn = child(p, L"BUTTON", w(prefs_text::kCheckUpdates).c_str(), WS_TABSTOP, kIdCheckUpdates);
         m_diagStatus = child(p, L"STATIC", L"", SS_NOPREFIX);
         m_logPathLabel = child(p, L"STATIC", L"", SS_NOPREFIX | SS_PATHELLIPSIS);
 
@@ -568,6 +570,7 @@ private:
         MoveWindow(m_copyDiagBtn, pad, y, 140, btnH, TRUE);
         MoveWindow(m_openLogBtn, pad + 148, y, 130, btnH, TRUE);
         MoveWindow(m_reportBtn, pad + 286, y, 140, btnH, TRUE); y += btnH + 8;
+        MoveWindow(m_updatesBtn, pad, y, 160, btnH, TRUE); y += btnH + 8;
         MoveWindow(m_diagStatus, pad, y, width, labelH, TRUE); y += labelH + 8;
         MoveWindow(m_logPathLabel, pad, y, width, labelH, TRUE);
     }
@@ -623,6 +626,7 @@ private:
             break;
         case kIdOpenLog: if (code == BN_CLICKED) open_log_folder(); break;
         case kIdReportIssue: if (code == BN_CLICKED) ui::open_url(new_issue_url()); break;
+        case kIdCheckUpdates: if (code == BN_CLICKED) update::check_now(true); break;
         case kIdWizard:
             if (code != BN_CLICKED) break;
             if (open_layout_wizard()) PostMessageW(GetAncestor(m_wnd, GA_ROOT), WM_CLOSE, 0, 0);
@@ -737,7 +741,7 @@ private:
          m_accentLabel = nullptr, m_accentSwatch = nullptr, m_accentPickBtn = nullptr, m_accentClearBtn = nullptr;
 
     HWND m_diagNote = nullptr, m_verboseCheck = nullptr, m_verboseNote = nullptr, m_copyDiagBtn = nullptr,
-         m_openLogBtn = nullptr, m_reportBtn = nullptr, m_diagStatus = nullptr, m_logPathLabel = nullptr;
+         m_openLogBtn = nullptr, m_reportBtn = nullptr, m_updatesBtn = nullptr, m_diagStatus = nullptr, m_logPathLabel = nullptr;
 
     HFONT m_font = nullptr, m_monoFont = nullptr, m_iconFont = nullptr;
     const preferences_page_callback::ptr m_callback;
