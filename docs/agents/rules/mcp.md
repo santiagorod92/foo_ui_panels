@@ -12,8 +12,8 @@ paths:
   `get_skin` (from `SkinEngine::describe` + `panel_rect`), `screenshot_window` (`MainWindow::capture` →
   `image_pixels` → `mcp::png`), `click` (`press` + `handle_click` + `release_press`, as the hosts do),
   `run_action` (deferred with `inMainThread`, like `panels_ui_api::run_action`), pvars, `eval_text`,
-  `lint_skin`, `set_active_skin`, `get_script_reference` (`script_functions_markdown()` + README sections,
-  the README embedded by `cmake/embed_text.cmake` as `readme_text()`), and the shared file tools rooted
+  `lint_skin`, `set_active_skin`, `get_script_reference` (`script_functions_markdown()` + `docs/skin-configuration.md`,
+  `docs/features.md` and `docs/js-panel-and-navidrome.md`, embedded by `cmake/embed_text.cmake`), and the shared file tools rooted
   at the active skin, the skins root and `<profile>/themes`: a write reloads the skin and answers with
   its script problems (a `.js` write is left to JS Panel's hot reload); the first original goes to
   `<profile>/foo_ui_panels-backups`. Settings `cfg_var.5A1E93C7-…` (on) / `cfg_var.C83B2D15-…` (token),

@@ -1,4 +1,4 @@
-.PHONY: help hooks conventions-check graph build build-arm64ec build-x86 deploy launch run kill clean check-portable test i18n-check i18n-missing skin-lint fcl-skin fooava-skin pui-skin docs mac-build mac-vm mac-vm-open mac-vm-test mac-vm-skin mac-vm-navidrome mac-vm-navidrome-config \
+.PHONY: help setup hooks conventions-check graph build build-arm64ec build-x86 deploy launch run kill clean check-portable test i18n-check i18n-missing skin-lint fcl-skin fooava-skin pui-skin docs mac-build mac-vm mac-vm-open mac-vm-test mac-vm-skin mac-vm-navidrome mac-vm-navidrome-config \
 	ui ui-smoke ui-bridge ui-mcp ui-compare mac-vm-smoke mac-vm-bridge mac-vm-mcp win11-smoke win11 win11-open win11-test win11-release win11-skin \
 	win-test win11-arm win11-arm-deploy win11-arm-skin win11-arm-test
 
@@ -15,6 +15,7 @@ help:
 	@echo "  clean     remove build/, build-arm64ec/, build-x86/ and build-mac/"
 	@echo "  check-portable  compile the platform-free sources (core/panels) for a non-Windows host"
 	@echo "  test            build + run the host-side unit tests (tests/, ASan/UBSan; Linux and macOS)"
+	@echo "  setup           once per machine: mise.toml tools, LLVM, xwin splat, foobar2000 SDK (scripts/dev-setup.sh), then hooks"
 	@echo "  hooks           install the git hooks (.githooks) and Claude Code hooks, link .claude/rules and skills; once per clone"
 	@echo "  conventions-check scripts/conventions-check.py: files, commits, CHANGELOG, paths-ignore, shared files vs ../ siblings"
 	@echo "  graph           graphify-out/: code graph of the repo (graphify, tree-sitter only, no LLM)"
@@ -92,6 +93,10 @@ check-portable:
 	@set -e; for f in src/core/*.cpp src/panels/*.cpp src/mcp/*.cpp src/update/*.cpp; do \
 	  $(CXX_HOST) -std=c++20 -fsyntax-only -DNDEBUG -isystem $(SDK_ROOT) -isystem $(SDK_ROOT)/foobar2000 $$f; \
 	done; echo "portable: ok"
+
+setup:
+	scripts/dev-setup.sh
+	$(MAKE) hooks
 
 hooks:
 	python3 scripts/conventions-check.py install

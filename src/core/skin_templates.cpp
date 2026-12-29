@@ -67,7 +67,7 @@ std::string separator(const std::string& x) {
 
 std::string ini(const char* name) {
     return std::string("# ") + name + R"PUI( — made by the layout wizard. Settings for the built-in panels; the keys are
-# listed in the Panels UI README ("Skin configuration"). Colours: r g b.
+# listed in Panels UI's docs/skin-configuration.md. Colours: r g b.
 script = main.txt
 playlist.header = 1
 color.background = 24 25 30

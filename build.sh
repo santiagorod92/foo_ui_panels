@@ -9,8 +9,7 @@ Cross-builds foo_ui_panels.dll (Windows) on Linux or macOS with clang-cl + lld-l
   SDK_ROOT=/path    parent of foobar2000/{SDK,shared,...} + pfc/ (default: see scripts/toolchain.sh;
                     fetched from reupen/foobar2000-sdk-unmodified when missing)
   XWIN=/path        xwin splat (default: see scripts/toolchain.sh)
-Prereqs: clang-cl, lld-link, cmake, ninja (macOS: brew install llvm lld cmake ninja xwin), and
-  cargo install xwin && xwin --accept-license --arch x86,x86_64,aarch64 splat --output ~/.xwin
+Prereqs: clang-cl, lld-link, cmake, ninja and the xwin splat (README: One-time setup)
 USAGE
 }
 case "${1:-}" in -h|--help) usage; exit 0 ;; esac

@@ -5,7 +5,7 @@
 #include "diagnostics.h"
 #include "fs_util.h"
 #include "log.h"
-#include "readme_text.h"
+#include "doc_text.h"
 #include "script_runtime.h"
 #include "skin_config.h"
 #include "skin_engine.h"
@@ -88,13 +88,8 @@ DiagnosticsInfo described(SkinEngine* e) {
     return d;
 }
 
-std::string readme_section(const char* heading) {
-    const std::string_view readme = readme_text();
-    const std::size_t start = readme.find(heading);
-    if (start == std::string_view::npos) return {};
-    const std::size_t level = std::string_view(heading).find(' ');
-    const std::size_t end = readme.find("\n" + std::string(heading, level + 1), start + 4);
-    return std::string(readme.substr(start, end == std::string_view::npos ? std::string_view::npos : end - start));
+std::string skin_reference() {
+    return std::string(skin_configuration_doc()) + "\n" + std::string(features_doc());
 }
 
 bool ends_with(const std::string& s, const char* suffix) {
@@ -191,9 +186,9 @@ std::vector<mcp::Tool> tools() {
                   [](const Json& args) {
                       const std::string& topic = args["topic"].as_string();
                       if (topic == "functions") return text(script_functions_markdown());
-                      if (topic == "skin") return text(readme_section("### Skin configuration") + "\n" + readme_section("## What's implemented"));
-                      if (topic == "js") return text(readme_section("## Works with JS Panel"));
-                      return text(script_functions_markdown() + "\n" + readme_section("### Skin configuration") + "\n" + readme_section("## What's implemented"));
+                      if (topic == "skin") return text(skin_reference());
+                      if (topic == "js") return text(std::string(js_panel_doc()));
+                      return text(script_functions_markdown() + "\n" + skin_reference());
                   } });
     t.push_back({ "lint_skin", "Checks a skin folder offline (scripts, ini, images, panels) and lists errors and warnings.",
                   schema({ { "dir", prop("string", "Skin folder; the active skin when left out") } }), [](const Json& args) {

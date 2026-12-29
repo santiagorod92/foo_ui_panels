@@ -18,7 +18,7 @@ namespace {
 using namespace pui_text;
 
 const std::string kSkinConfig = R"(# foo_ui_panels skin configuration for fooAvA 1.05 (written by Panels UI's fooAvA import).
-# Keys: README.md, "Skin configuration".
+# Keys: Panels UI's docs/skin-configuration.md.
 script = main.txt
 images = images/fooAVA
 

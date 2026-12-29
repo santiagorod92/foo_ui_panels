@@ -8,7 +8,7 @@ titleformat language (the one of playlist columns) plus drawing functions such a
 Scripted panels inside a skin (Eole's, CaTRoX's, the JS layouts of the layout wizard) are JS
 Panels: their guide is [JS Panel scripts](https://github.com/santiagorod92/foo_js_panel/blob/main/docs/js-panel-scripts.md).
 The full list of `$functions` is [SCRIPT_FUNCTIONS.md](SCRIPT_FUNCTIONS.md), and every
-`foo_ui_panels.ini` key is in the README's [Skin configuration](../README.md#skin-configuration).
+`foo_ui_panels.ini` key is in the README's [Skin configuration](skin-configuration.md#skin-configuration).
 
 ## Where to edit
 
