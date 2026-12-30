@@ -124,7 +124,7 @@ win-test:
 	./scripts/run-unit-tests.sh win
 
 LINT_SRC = tools/skin_lint.cpp src/core/script_runtime.cpp src/core/script_util.cpp src/core/skin_config.cpp src/core/skin_lint.cpp src/core/fcl_import.cpp \
-           src/core/fooava_import.cpp src/core/pui_import.cpp src/core/i18n.cpp src/core/i18n_table.cpp
+           src/core/fooava_import.cpp src/core/pui_import.cpp src/core/i18n.cpp src/core/i18n_table.cpp src/core/ui_logic.cpp
 THIRD_PARTY_C = $(wildcard third_party/*/*.c)
 THIRD_PARTY_OBJ = $(patsubst third_party/%.c,build/tools/third_party/%.o,$(THIRD_PARTY_C))
 LINT_BIN = build/tools/skin_lint
