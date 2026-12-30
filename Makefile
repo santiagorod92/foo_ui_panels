@@ -1,5 +1,5 @@
 .PHONY: help setup hooks conventions-check graph build build-arm64ec build-x86 deploy launch run kill clean check-portable test i18n-check i18n-missing skin-lint fcl-skin fooava-skin pui-skin docs mac-build mac-vm mac-vm-open mac-vm-test mac-vm-skin mac-vm-navidrome mac-vm-navidrome-config \
-	ui ui-smoke ui-bridge ui-mcp ui-compare mac-vm-smoke mac-vm-bridge mac-vm-mcp win11-smoke win11 win11-open win11-test win11-release win11-skin \
+	ui ui-smoke wine ui-bridge ui-mcp ui-compare mac-vm-smoke mac-vm-bridge mac-vm-mcp win11-smoke win11 win11-open win11-test win11-release win11-skin \
 	win-test win11-arm win11-arm-deploy win11-arm-skin win11-arm-test
 
 help:
@@ -30,6 +30,9 @@ help:
 	@echo "  mac-build       build the macOS bundle (build-mac/foo_ui_panels.component, universal)"
 	@echo "  ui              scripts/ui-test.sh wine ARGS='smoke' / 'click X Y' / 'shot FILE.png' / 'pvars k=v' / 'restart' / 'log 50'"
 	@echo "  ui-smoke        UI smoke test in the local Wine foobar2000 (deploys build/foo_ui_panels.dll): skin, window, playback, log"
+	@echo "                  (on a Mac: in the Linux Wine container, ../foo_navidrome/scripts/wine-linux.sh)"
+	@echo "  wine            start the Linux Wine container and open its screen (VNC=0: no Screen Sharing); wine-provision once after the first"
+	@echo "  wine-<cmd>      any wine-linux.sh command: -provision, -down, -status, -shot, -fb2k ARGS='log 60 ERROR', ..."
 	@echo "  ui-compare      same UI scenario on several platforms + a step matrix: ARGS='smoke' (default wine win11 mac), PARALLEL=1 at once"
 	@echo ""
 	@echo "  macOS VM (sibling ../macos-devbox, mvm — one-time setup in its README):"
@@ -204,6 +207,15 @@ ui-smoke: build
 
 ui-compare:
 	./scripts/ui-test.sh compare $(ARGS)
+
+WINE_LINUX ?= $(abspath ../foo_navidrome/scripts/wine-linux.sh)
+
+wine:
+	$(WINE_LINUX) up
+	@if [ "$(VNC)" != 0 ]; then $(WINE_LINUX) open; fi
+
+wine-%:
+	COMPONENT=foo_ui_panels $(WINE_LINUX) $* $(ARGS)
 
 mac-vm-smoke: mac-build
 	./scripts/ui-test.sh mac smoke

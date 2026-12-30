@@ -9,7 +9,9 @@ asserts on foo_ui_panels.log, the process and its crash reports; screenshots go 
 build/ui-test/.
 
 Platforms
-  wine     the local Wine foobar2000 (~/.foobar2000); input posted with tools/wclick.c
+  wine     the local Wine foobar2000 (~/.foobar2000); input posted with tools/wclick.c. On a Mac
+           the same run happens in foo_navidrome's scripts/wine-linux.sh container (Arch,
+           wine-staging, the AUR foobar2000; WINE_LINUX overrides the path)
   win11    the Windows 11 VM (../windows-devbox, wvm); real Windows, VNC input
   mac      the macOS VM: on a Mac terminal-mac (../foo_navidrome/scripts/terminal-mac.sh),
            elsewhere ../macos-devbox's mvm; MVM= picks another
@@ -92,8 +94,8 @@ wine_init() {
 build_wclick() {
   [ "$WCLICK" -nt "$REPO/tools/wclick.c" ] && return
   mkdir -p "$WCLICK_DIR"; local X="${XWIN:-$HOME/.xwin}"
-  clang-cl --target=x86_64-pc-windows-msvc /nologo /O1 /MT /c "$REPO/tools/wclick.c" /Fo"$WCLICK_DIR/wclick.obj" \
-    /imsvc"$X/crt/include" /imsvc"$X/sdk/include/ucrt" /imsvc"$X/sdk/include/um" /imsvc"$X/sdk/include/shared" 2>&1 | grep -v msvc-not-found || true
+  clang-cl --target=x86_64-pc-windows-msvc /nologo /O1 /MT /c /Fo"$WCLICK_DIR/wclick.obj" \
+    /imsvc"$X/crt/include" /imsvc"$X/sdk/include/ucrt" /imsvc"$X/sdk/include/um" /imsvc"$X/sdk/include/shared" -- "$REPO/tools/wclick.c" 2>&1 | grep -v msvc-not-found || true
   lld-link /nologo "$WCLICK_DIR/wclick.obj" /libpath:"$X/crt/lib/x86_64" /libpath:"$X/sdk/lib/um/x86_64" \
     /libpath:"$X/sdk/lib/ucrt/x86_64" user32.lib /out:"$WCLICK"
 }
@@ -529,6 +531,11 @@ PY
 }
 
 [ "${1:-}" = compare ] && { shift; compare "$@"; exit $?; }
+if [ "${1:-}" = wine ] && [ "$(uname -s)" = Darwin ]; then
+  . "$REPO/scripts/toolchain.sh"
+  wine_init; build_wclick
+  exec "${WINE_LINUX:-$REPO/../foo_navidrome/scripts/wine-linux.sh}" exec "$REPO/scripts/ui-test.sh" "$@"
+fi
 PLATFORM="${1:-}"; shift || true
 case "$PLATFORM" in
   wine|win11|mac) "${PLATFORM}_init" ;;

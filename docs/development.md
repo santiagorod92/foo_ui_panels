@@ -185,6 +185,14 @@ In the Windows guest, pick **Panels UI (reborn)** as the user interface module o
 on a host bind mount with reflink snapshots, so a broken guest is one restore away. No VM? Any
 real Windows or Mac machine with foobar2000 v2 works the same way.
 
+### Linux Wine on a Mac (container)
+
+On a Mac, `make ui-smoke` and `make ui ARGS='<scenario>'` run the Wine scenarios in
+foo_navidrome's Linux Wine container (`../foo_navidrome/scripts/wine-linux.sh`: Arch,
+wine-staging, the AUR foobar2000, colima + Rosetta, x64 only): `make wine` starts it and opens
+its screen, `make wine-provision` sets it up once, and `make wine-<cmd>` reaches any of its
+commands. foo_navidrome's `docs/development.md` describes it.
+
 ### Driving the UI from scripts, and letting an LLM agent do it
 
 `scripts/ui-test.sh <wine|win11|mac> <scenario>` drives the real foobar2000 with Panels UI on
