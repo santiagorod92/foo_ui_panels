@@ -7,6 +7,7 @@
 #include "../../core/image_cache.h"
 #include "../../core/fs_util.h"
 #include "../../core/ui_settings.h"
+#include "../../core/ui_font.h"
 #include "../../core/log.h"
 #include <algorithm>
 #include <vector>
@@ -375,5 +376,15 @@ public:
     }
 };
 FB2K_SERVICE_FACTORY(panels_initquit);
+
+}
+
+namespace pui {
+
+PlatformFont platform_ui_font() {
+    PlatformFont out;
+    out.pt = (float)NSFont.systemFontSize;
+    return out;
+}
 
 }

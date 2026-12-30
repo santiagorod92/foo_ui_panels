@@ -135,7 +135,7 @@ private:
 
     void create_controls(HWND wnd) {
         m_font = CreateFontW(-14, 0, 0, 0, FW_NORMAL, 0, 0, 0, DEFAULT_CHARSET, 0, 0,
-                             CLEARTYPE_QUALITY, DEFAULT_PITCH, L"Segoe UI");
+                             CLEARTYPE_QUALITY, DEFAULT_PITCH, gfx::installed_face("").c_str());
         m_monoFont = CreateFontW(-14, 0, 0, 0, FW_NORMAL, 0, 0, 0, DEFAULT_CHARSET, 0, 0,
                                  CLEARTYPE_QUALITY, FIXED_PITCH, L"Consolas");
 
@@ -319,6 +319,8 @@ private:
         m_updating = true;
         set_text(m_fontFaceEdit, m_model.font_face());
         set_text(m_fontSizeEdit, m_model.font_size());
+        SendMessageW(m_fontFaceEdit, EM_SETCUEBANNER, TRUE, (LPARAM)to_wide(m_model.default_font_face()).c_str());
+        SendMessageW(m_fontSizeEdit, EM_SETCUEBANNER, TRUE, (LPARAM)to_wide(m_model.default_font_size()).c_str());
         InvalidateRect(m_accentSwatch, nullptr, TRUE);
         m_updating = was;
     }
@@ -395,8 +397,10 @@ private:
     void pick_font() {
         LOGFONTW lf = {};
         std::wstring face = get_text(m_fontFaceEdit);
-        wcsncpy(lf.lfFaceName, face.empty() ? L"Tahoma" : face.c_str(), LF_FACESIZE - 1);
+        if (face.empty()) face = gfx::installed_face("");
+        wcsncpy(lf.lfFaceName, face.c_str(), LF_FACESIZE - 1);
         int size = _wtoi(get_text(m_fontSizeEdit).c_str());
+        if (size <= 0) size = std::stoi(m_model.default_font_size());
         HDC dc = GetDC(m_wnd);
         lf.lfHeight = -MulDiv(size > 0 ? size : 9, GetDeviceCaps(dc, LOGPIXELSY), 72);
         CHOOSEFONTW cf = { sizeof(cf) };
@@ -437,7 +441,7 @@ private:
                 const float dw = (float)(img->width() * s), dh = (float)(img->height() * s);
                 cv.draw_image(*img, gfx::RectF{ (w - dw) / 2, (h - dh) / 2, dw, dh }, gfx::RectF{});
             } else {
-                gfx::FontSpec f; f.face = "Segoe UI"; f.size = 9;
+                gfx::FontSpec f; f.size = 9;
                 cv.set_font(f);
                 cv.draw_text(tr(prefs_text::kNoPreview),
                              gfx::Rect{ 8, 0, w - 16, h }, gfx::kAlignCenter | gfx::kWordWrap,

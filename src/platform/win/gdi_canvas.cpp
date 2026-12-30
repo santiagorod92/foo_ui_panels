@@ -138,6 +138,52 @@ HFONT cached_font(const std::wstring& face, int height, bool bold, bool italic, 
     return f;
 }
 
+int CALLBACK font_found(const LOGFONTW*, const TEXTMETRICW*, DWORD, LPARAM found) {
+    *(bool*)found = true;
+    return 0;
+}
+
+bool font_installed(const std::wstring& face) {
+    if (face.empty() || face.size() >= LF_FACESIZE) return false;
+    static std::map<std::wstring, bool> known;
+    static std::mutex mx;
+    std::lock_guard<std::mutex> lk(mx);
+    auto it = known.find(face);
+    if (it != known.end()) return it->second;
+    LOGFONTW lf{};
+    lf.lfCharSet = DEFAULT_CHARSET;
+    wcsncpy_s(lf.lfFaceName, face.c_str(), _TRUNCATE);
+    bool found = false;
+    HDC dc = GetDC(nullptr);
+    EnumFontFamiliesExW(dc, &lf, font_found, (LPARAM)&found, 0);
+    ReleaseDC(nullptr, dc);
+    known[face] = found;
+    return found;
+}
+
+std::wstring system_face() {
+    NONCLIENTMETRICSW m{};
+    m.cbSize = sizeof m;
+    if (SystemParametersInfoW(SPI_GETNONCLIENTMETRICS, sizeof m, &m, 0) && m.lfMessageFont.lfFaceName[0]) return m.lfMessageFont.lfFaceName;
+    return L"Tahoma";
+}
+
+bool symbol_face(const std::wstring& face) {
+    std::wstring f = face;
+    for (auto& c : f) c = (c >= L'A' && c <= L'Z') ? (wchar_t)(c + 32) : c;
+    return f.find(L"symbol") != std::wstring::npos || f.find(L"emoji") != std::wstring::npos ||
+           f.find(L"icons") != std::wstring::npos || f.find(L"mdl2") != std::wstring::npos || f == L"marlett";
+}
+
+std::wstring usable_face(const std::wstring& want) {
+    if (!want.empty() && font_installed(want)) return want;
+    if (!want.empty() && symbol_face(want))
+        for (const wchar_t* c : { L"Segoe UI Symbol", L"Noto Sans Symbols 2", L"Symbola", L"DejaVu Sans" })
+            if (font_installed(c)) return c;
+    std::wstring d = widen(default_face());
+    return !d.empty() && font_installed(d) ? d : system_face();
+}
+
 bool same_face(const wchar_t* got, const std::wstring& want) {
     auto lower = [](wchar_t c) { return (c >= L'A' && c <= L'Z') ? (wchar_t)(c + 32) : c; };
     size_t i = 0;
@@ -476,34 +522,39 @@ void GdiCanvas::fill_polygon(const PointF* pts, int n, Color c) {
     SelectObject(m_dc, ob); SelectObject(m_dc, op); DeleteObject(b);
 }
 
+std::wstring installed_face(const std::string& face) { return usable_face(widen(face)); }
+
 bool GdiCanvas::set_font(const FontSpec& spec) {
     int h = spec.points ? -MulDiv((int)(spec.size + 0.5f), m_dpi, 72) : -(int)(spec.size + 0.5f);
-    std::wstring face = widen(spec.face);
+    const std::wstring want = widen(spec.face);
+    const std::wstring face = usable_face(want);
+    m_symbols = face != want ? symbol_font(spec.face) : SymbolFont::None;
     HFONT f = cached_font(face, h, spec.bold, spec.italic, spec.underline);
     if (!f) return false;
     HGDIOBJ old = SelectObject(m_dc, f);
     if (!m_oldFont) m_oldFont = old;
     m_font = f;
+    if (want.empty()) return true;
     wchar_t got[LF_FACESIZE]; got[0] = 0;
     GetTextFaceW(m_dc, LF_FACESIZE, got);
-    return same_face(got, face);
+    return same_face(got, want);
 }
 
 void GdiCanvas::draw_text(std::string_view text, const Rect& r, unsigned flags, Color c) {
-    std::wstring w = widen(text);
+    std::wstring w = widen(symbol_text(text, m_symbols));
     RECT rc = to_rect(r);
     SetTextColor(m_dc, to_colorref(c));
     DrawTextW(m_dc, w.c_str(), (int)w.size(), &rc, dt_flags(flags));
 }
 
 int GdiCanvas::text_width(std::string_view text) {
-    std::wstring w = widen(text);
+    std::wstring w = widen(symbol_text(text, m_symbols));
     SIZE sz{}; GetTextExtentPoint32W(m_dc, w.c_str(), (int)w.size(), &sz);
     return sz.cx;
 }
 
 int GdiCanvas::text_height(std::string_view text, int w, unsigned flags) {
-    std::wstring ws = widen(text);
+    std::wstring ws = widen(symbol_text(text, m_symbols));
     if (ws.empty()) ws = L" ";
     RECT rc = { 0, 0, w, 0 };
     DrawTextW(m_dc, ws.c_str(), (int)ws.size(), &rc, dt_flags(flags) | DT_CALCRECT);
@@ -526,7 +577,7 @@ bool GdiCanvas::text_coverage(std::string_view text, const Rect& r, unsigned fla
     HGDIOBJ of = SelectObject(md, m_font);
     SetBkMode(md, TRANSPARENT); SetTextColor(md, RGB(255, 255, 255));
     RECT tr = { r.x - area.x, r.y - area.y, r.right() - area.x, r.bottom() - area.y };
-    std::wstring w = widen(text);
+    std::wstring w = widen(symbol_text(text, m_symbols));
     DrawTextW(md, w.c_str(), (int)w.size(), &tr, dt_flags(flags));
     SelectObject(md, of);
     const uint32_t* px = (const uint32_t*)mbits;

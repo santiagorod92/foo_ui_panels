@@ -2,8 +2,10 @@
 #include "fs_util.h"
 #include "script_util.h"
 #include "skin_config.h"
+#include "ui_logic.h"
 #include "../mcp/mcp.h"
 #include <algorithm>
+#include <cmath>
 #include <set>
 
 namespace pui {
@@ -210,6 +212,13 @@ void PrefsModel::set_font(const std::string& face, const std::string& size) {
     put(kFontFaceKey, face);
     put(kFontSizeKey, size);
 }
+
+std::string PrefsModel::default_font_face() const {
+    const std::string face = ui_font_choice().platformFace;
+    return face.empty() ? tr(prefs_text::kSystemFont) : face;
+}
+
+std::string PrefsModel::default_font_size() const { return std::to_string((int)std::lround(ui_font_choice().platformPt)); }
 
 bool PrefsModel::accent(gfx::Color& out) const {
     const std::string v = get(kAccentKey);

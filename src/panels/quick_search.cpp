@@ -19,7 +19,7 @@ void QuickSearch::on_attached() {
     ui::TextFieldStyle st;
     st.text = col("text", gfx::Color(236, 238, 245));
     st.background = col("background", gfx::Color(26, 27, 32));
-    st.font = gfx::FontSpec{ "Segoe UI", 13, false };
+    st.font = ui_font(13);
     st.placeholder = tr("Search...");
     m_edit = ui::create_text_field(*host(), this, st);
     gfx::Rect b = host()->bounds();

@@ -1,4 +1,5 @@
 #include "playlist_view.h"
+#include "../core/ui_logic.h"
 #include "../core/skin_engine.h"
 #include "../core/image_cache.h"
 #include "../core/playlist_ops.h"
@@ -281,9 +282,9 @@ void PlaylistView::update_fonts() {
     auto resolve = [this](const char* kind, const ListFont& fallback) {
         ConfigFont cf;
         if (!m_engine || !m_engine->panel_font(m_name, kind, cf)) return fallback;
-        return ListFont{ cf.face.empty() ? fallback.face : cf.face, cf.style, list_scale(cf.px, kBaseFontPx) };
+        return ListFont{ cf.face.empty() ? fallback.face : cf.face, cf.style, cf.px > 0 ? list_scale(cf.px, kBaseFontPx) : fallback.sc };
     };
-    m_rows = resolve("playlists", ListFont{});
+    m_rows = resolve("playlists", ListFont{ "", 0, list_scale(ui_scaled(kBaseFontPx), kBaseFontPx) });
     m_groups = resolve("playlist_groups", m_rows);
     m_columns = resolve("playlist_columns", m_rows);
     const GroupedRows want = m_table ? GroupedRows(0, m_rows.sc(kTableRowH)) : GroupedRows(m_groups.sc(46), m_rows.sc(19));

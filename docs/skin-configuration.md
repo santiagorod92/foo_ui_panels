@@ -20,9 +20,9 @@ it, a skin gets neutral defaults. Edits are picked up live, like script edits.
 | `theme.accent_pvar` | Variable holding the accent colour, `r-g-b` (none: the Preferences accent override). |
 | `theme.index_pvar`, `theme.index_default` | Variable holding the theme number used as `{theme}` in art names (`1`). |
 | `font.face_pvar` | Variable holding the face when a script's `$font` names it through a variable. |
-| `font.default` | Face used when none is named (`Tahoma`). |
+| `font.default` | Face used when none is named. Unset, or when the Overrides tab sets a font: that font, else foobar2000's default (Segoe UI on Windows, the system font on macOS). |
 | `font.alias.<face>` | Installed face to use when `<face>` isn't installed. |
-| `font.<kind>`, `font.<panel>.<kind>` | Fonts a hosted [JS Panel](js-panel-and-navidrome.md#works-with-js-panel) gets from `window.GetFontDUI`/`GetFontCUI`: `Face[, size in px][, bold][, italic][, underline]`, e.g. `Segoe UI, 13, bold`. Kinds: `default`, `tabs`, `lists`, `playlists`, `statusbar`, `console`; the panel-specific key wins, then `font.<kind>`, then `font.default`. No size: the system's. Unset: the system's fonts. The native playlists (Single Column Playlist, Table Playlist) also use `playlists`, e.g. `font.playlists = Segoe UI, 16` or `font.<panel>.playlists` for one panel: its face and size (in px, default 12; rows, group headers and the column header grow with it), without falling back to `font.default`. Unset: Segoe UI at the built-in size. `playlist_groups` sizes just the album group headers (text and cover) and `playlist_columns` just the column header, the same way (12 = the normal size), e.g. `font.playlist_groups = Segoe UI, 11`; unset, they follow `playlists`. |
+| `font.<kind>`, `font.<panel>.<kind>` | Fonts a hosted [JS Panel](js-panel-and-navidrome.md#works-with-js-panel) gets from `window.GetFontDUI`/`GetFontCUI`: `Face[, size in px][, bold][, italic][, underline]`, e.g. `Segoe UI, 13, bold`, or `, 13, bold` for the default font. Kinds: `default`, `tabs`, `lists`, `playlists`, `statusbar`, `console`; the panel-specific key wins, then `font.<kind>`, then `font.default`. No size: the system's. Unset: the system's fonts. The native playlists (Single Column Playlist, Table Playlist) also use `playlists`, e.g. `font.playlists = Segoe UI, 16` or `font.<panel>.playlists` for one panel: its face and size (in px, default 12; rows, group headers and the column header grow with it), without falling back to `font.default`. Unset: the default font at the built-in size. `playlist_groups` sizes just the album group headers (text and cover) and `playlist_columns` just the column header, the same way (12 = the normal size), e.g. `font.playlist_groups = Segoe UI, 11`; unset, they follow `playlists`. |
 
 On macOS the Windows UI faces need no alias: Segoe UI (with its Light, Semilight, Semibold, Bold, Black
 and Italic variants), Tahoma, Verdana, Calibri and Bahnschrift draw with the system font at that weight,
@@ -30,6 +30,10 @@ Consolas and Cascadia with the system's monospaced font, Segoe Fluent Icons and 
 the icons scripts use most (playback, rating, hearts, check boxes, chevrons, menu, more, volume, repeat,
 shuffle and the minimize / maximize / close window buttons) as the matching Unicode symbols, and Marlett (the Windows caption-button font)
 draws its minimize, maximize, restore, close, arrow and check glyphs as the matching symbols.
+
+A face that isn't installed draws with the default font instead (an icon face with an installed
+symbol font such as Segoe UI Symbol or DejaVu Sans, as under Wine), so a skin made on another
+system still shows its text. `$font(,12)` names no face and uses the default font.
 | `background.image_pvar`, `background.enabled_pvar`, `background.alpha_pvar`, `background.alpha`, `background.top` | The wallpaper the main script draws (file relative to `images`, on/off variable, opacity, top offset), so native panels can show the same one. |
 | `asset.bar_fill`, `asset.volume_knob` | Seek/volume bar art (`{theme}` allowed). |
 | `asset.nocover`, `asset.cd_case`, `asset.cd_case_window` | Album browser: missing-cover art, case art and the cover's window inside it (`x y w h`, case pixels). |

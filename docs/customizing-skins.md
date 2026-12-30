@@ -16,7 +16,10 @@ The full list of `$functions` is [SCRIPT_FUNCTIONS.md](SCRIPT_FUNCTIONS.md), and
   skin (each skin is a subfolder). **Layout wizard…** makes a new skin you can then change.
 - The **Script** tab edits the active skin's main script (**Apply** on Windows, **Save** or ⌘S on
   macOS). Any text editor works too: Panels UI notices the saved file.
-- The **Overrides** tab sets a fallback font and accent colour without touching the skin.
+- The **Overrides** tab sets the font, its size and the accent colour without touching the skin.
+  Blank, the font is foobar2000's default (Segoe UI 9 pt on Windows, the system font on macOS).
+  The size scales the built-in panels (playlists, library, album grid, search, biography,
+  lyrics) and every `$font` that names no face; a skin's named faces keep their size.
 
 ## The basics
 
@@ -27,7 +30,7 @@ Colours are written `r-g-b` (`255-128-0`) in the script and `r g b` in the `.ini
 | Line | What it does |
 |---|---|
 | `$drawrect(0,0,%_width%,40,brushcolor-36-38-46 pencolor-null)` | A rectangle 40 pixels high across the top, filled with that colour and with no outline (`pencolor-null`). |
-| `$font(Segoe UI,12,bold)` | The font for the text that follows: face, size, style (`bold`, `italic`, `underline`, or empty for regular). An optional fourth argument is the colour. |
+| `$font(Segoe UI,12,bold)` | The font for the text that follows: face (empty for the default font), size, style (`bold`, `italic`, `underline`, or empty for regular). An optional fourth argument is the colour. |
 | `$drawstring(%title%,12,318,256,22,235-238-245)` | Text in a box: what to write, then x, y, width, height and colour. Extra options: `center`, `right`, `vcenter`, `wrap`. |
 | `$alignabs(20,120,400,24,left,top)Some text` | Another way to place text: the box, then the text right after the closing bracket. |
 | `$imageabs2(0,0,0,0,0,0,12,8,logo.png)` | An image from the skin folder at x 12, y 8. The first two numbers are the size it's drawn at (0 = its own); the next four crop it (0 = the whole image). |

@@ -1,4 +1,5 @@
 #include "playlist_manager.h"
+#include "../core/ui_logic.h"
 #include "../core/skin_engine.h"
 #include "../core/list_logic.h"
 #include "../core/log.h"
@@ -59,7 +60,7 @@ PlaylistManager::PlaylistManager(SkinEngine* engine, std::string name) : m_engin
 PlaylistManager::~PlaylistManager() = default;
 
 gfx::FontSpec PlaylistManager::font(bool bold) const {
-    gfx::FontSpec f{ "Segoe UI", 13, false };
+    gfx::FontSpec f = ui_font(13);
     ConfigFont cf;
     if (m_engine && m_engine->panel_ui_font(m_name, 2, cf)) {
         f.face = cf.face;

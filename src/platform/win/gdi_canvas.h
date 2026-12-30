@@ -1,6 +1,7 @@
 #pragma once
 #include "win_sdk.h"
 #include "../../gfx/canvas.h"
+#include "../../gfx/font_fallback.h"
 
 namespace Gdiplus { class Bitmap; }
 
@@ -50,10 +51,13 @@ private:
     int m_oldMode = 0;
     XFORM m_oldXform{};
     HFONT m_font = nullptr;
+    SymbolFont m_symbols = SymbolFont::None;
     HGDIOBJ m_oldFont = nullptr;
 };
 
 inline COLORREF to_colorref(Color c) { return RGB(c.r, c.g, c.b); }
+std::wstring installed_face(const std::string& face);
+
 inline Color from_colorref(COLORREF c) { return Color(GetRValue(c), GetGValue(c), GetBValue(c)); }
 
 void gdi_fonts_shutdown();

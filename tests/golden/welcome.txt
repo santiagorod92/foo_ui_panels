@@ -1,15 +1,15 @@
 fill_rect 0,0,640,480 #16181e
 gradient 0,0,640,4 #0078d7>#005aaa
-font Segoe UI 20 bold
+font  20 bold
 text "Welcome to Panels UI" 28,22,556,12 f24 #f0f0f0
-font Segoe UI 10
+font  10
 text "No skin to run yet. Start from a ready-made layout, or choose the folder that holds a skin (its main script is the .txt file at the top level) or a folder with one skin per subfolder." 28,62,584,52 f160 #afb4be
-font Segoe UI 9
+font  9
 round_rect 28,152,180,32 6,6 #0078d7
 round_rect 220,152,200,32 6,6 #3a3e48
 round_rect 432,152,150,32 6,6 #3a3e48
 text "Looked in: C:\skins\none" 28,122,556,18 f24 #787d87
-font Segoe UI 10 bold
+font  10 bold
 text "Choose a layout..." 28,152,180,32 f29 #ffffff
 text "Choose a skin folder..." 220,152,200,32 f29 #ffffff
 text "Preferences..." 432,152,150,32 f29 #ffffff

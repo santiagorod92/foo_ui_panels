@@ -301,7 +301,7 @@ public:
         const int px = f.points ? MulDiv((int)f.size, 96, 72) : (int)f.size;
         m_font = CreateFontW(-dev(px), 0, 0, 0,
                              f.bold ? FW_BOLD : FW_NORMAL, f.italic, f.underline, 0, DEFAULT_CHARSET, 0, 0,
-                             CLEARTYPE_QUALITY, 0, widen(f.face).c_str());
+                             CLEARTYPE_QUALITY, 0, gfx::installed_face(f.face).c_str());
         m_bg = CreateSolidBrush(gfx::to_colorref(st.background));
         SendMessageW(m_edit, WM_SETFONT, (WPARAM)m_font, TRUE);
         if (!st.placeholder.empty()) SendMessageW(m_edit, EM_SETCUEBANNER, TRUE, (LPARAM)widen(st.placeholder).c_str());
@@ -837,7 +837,7 @@ void open_text_editor(MainWindow& root, const std::string& key, const std::strin
     SetWindowTextW(ed, st->original.c_str());
     SendMessageW(ed, EM_SETEVENTMASK, 0, ENM_CHANGE | ENM_SELCHANGE);
     st->editProc = (WNDPROC)SetWindowLongPtrW(ed, GWLP_WNDPROC, (LONG_PTR)EditorTextProc);
-    st->ui = CreateFontW(-12, 0, 0, 0, FW_NORMAL, 0, 0, 0, DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, DEFAULT_PITCH, L"Segoe UI");
+    st->ui = CreateFontW(-12, 0, 0, 0, FW_NORMAL, 0, 0, 0, DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, DEFAULT_PITCH, gfx::installed_face("").c_str());
     HWND status = CreateWindowExW(0, L"STATIC", L"", WS_CHILD | WS_VISIBLE | SS_LEFTNOWORDWRAP | SS_ENDELLIPSIS,
                                   0, 0, 0, 0, wnd, (HMENU)(INT_PTR)IDC_STATUS, module(), nullptr);
     SendMessageW(status, WM_SETFONT, (WPARAM)st->ui, TRUE);

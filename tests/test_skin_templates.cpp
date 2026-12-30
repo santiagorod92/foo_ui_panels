@@ -154,7 +154,7 @@ TEST("templates: the cover layout puts a see-through JS overlay on the cover and
     cfg.load(dir);
     CHECK_EQ(cfg.str("panel.Overlay.script"), std::string("js/cover_overlay.js"));
     CHECK_EQ(cfg.num("panel.Overlay.transparent", 0), 1);
-    CHECK_EQ(cfg.str("font.Overlay.default"), std::string("Segoe UI, 17, bold"));
+    CHECK_EQ(cfg.str("font.Overlay.default"), std::string(", 17, bold"));
 }
 
 TEST("templates: installed as a skin folder, never over an existing one, and lint clean") {

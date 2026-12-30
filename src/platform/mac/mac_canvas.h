@@ -1,4 +1,5 @@
 #pragma once
+#include "../../gfx/font_fallback.h"
 #include "../../gfx/canvas.h"
 #include <CoreGraphics/CoreGraphics.h>
 #include <CoreText/CoreText.h>
@@ -45,7 +46,7 @@ private:
     double m_scale = 1.0;
     CTFontRef m_font = nullptr;
     bool m_underline = false;
-    enum class Symbols { None, Marlett, Fluent } m_symbols = Symbols::None;
+    SymbolFont m_symbols = SymbolFont::None;
     std::string shown(std::string_view text) const;
 };
 

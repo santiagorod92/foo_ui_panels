@@ -1,5 +1,6 @@
 #include "test.h"
 #include "core/script_util.h"
+#include "gfx/font_fallback.h"
 
 using namespace pui;
 
@@ -67,7 +68,9 @@ TEST("parse_config_font: face, size and styles") {
     CHECK_EQ(f.face, std::string("Tahoma")); CHECK_EQ(f.px, 0); CHECK_EQ(f.style, 0);
     CHECK(parse_config_font("Menlo,underline", f) && f.style == 4 && f.px == 0);
     CHECK(!parse_config_font("", f));
-    CHECK(!parse_config_font(" , 12", f));
+    CHECK(parse_config_font(" , 12, bold", f));
+    CHECK_EQ(f.face, std::string()); CHECK_EQ(f.px, 12); CHECK_EQ(f.style, 1);
+    CHECK(parse_config_font("Menlo,underline", f));
     CHECK(!parse_config_font("Arial, huge", f));
     CHECK_EQ(f.face, std::string("Menlo"));
 }
@@ -205,4 +208,17 @@ TEST("defer_button_images: sized button state images become literal text, nothin
     CHECK_EQ(defer_button_images("$if(1,$button($eval(1+2),0,0,0,0,0,$imageabs2(1,1,0,0,0,0,0,0,'a,b.png'),,X),)"),
              std::string("$if(1,$button($eval(1+2),0,0,0,0,0,'$imageabs2('1','1','0','0','0','0','0','0',''a,b.png'')',,X),)"));
     CHECK_EQ(defer_button_images("'$button2(' $buttons(1)"), std::string("'$button2(' $buttons(1)"));
+}
+
+TEST("symbol_font and symbol_text: Segoe icon and Marlett glyphs when the font is missing") {
+    CHECK(gfx::symbol_font("segoe fluent icons") == gfx::SymbolFont::Fluent);
+    CHECK(gfx::symbol_font("Segoe MDL2 Assets") == gfx::SymbolFont::Fluent);
+    CHECK(gfx::symbol_font("MARLETT") == gfx::SymbolFont::Marlett);
+    CHECK(gfx::symbol_font("Segoe UI") == gfx::SymbolFont::None);
+    CHECK_EQ(gfx::symbol_text("\xee\x9d\xa8 a", gfx::SymbolFont::Fluent), std::string("\xe2\x96\xb6\xef\xb8\x8e a"));
+    CHECK_EQ(gfx::symbol_text("r", gfx::SymbolFont::Marlett), std::string("\xe2\x9c\x95"));
+    CHECK_EQ(gfx::symbol_text("\xee\x9d\xa8", gfx::SymbolFont::None), std::string("\xee\x9d\xa8"));
+    gfx::set_default_face("Tahoma");
+    CHECK_EQ(gfx::default_face(), std::string("Tahoma"));
+    gfx::set_default_face("");
 }

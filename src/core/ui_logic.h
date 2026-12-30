@@ -1,4 +1,5 @@
 #pragma once
+#include "../gfx/canvas.h"
 #include <cstdint>
 #include <map>
 #include <string>
@@ -83,5 +84,18 @@ bool apply_panel_override(const PanelOverrides& o, const std::string& name, int&
 std::string html_to_text(const std::string& html);
 
 std::string track_identity(const std::string& path);
+
+struct UiFontChoice {
+    std::string face;
+    float pt = 9;
+    float scale = 1;
+    std::string platformFace;
+    float platformPt = 9;
+};
+UiFontChoice resolve_ui_font(const std::string& platformFace, float platformPt, const std::string& faceOverride, const std::string& sizeOverride);
+void set_ui_font_choice(const UiFontChoice& c);
+UiFontChoice ui_font_choice();
+gfx::FontSpec ui_font(float px, bool bold = false, bool italic = false);
+int ui_scaled(int px);
 
 }

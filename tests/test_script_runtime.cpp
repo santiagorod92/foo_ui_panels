@@ -147,6 +147,18 @@ TEST("runtime: $font selects face/size/style, colour arg, empty colour keeps the
     CHECK(log.find("text \"B\" 0,0,100,50 f64 #0a141e") != std::string::npos);
 }
 
+TEST("runtime: the Preferences font size scales fonts without a face, not named ones") {
+    Rig r;
+    r.st.pvars["_prefs_font_size"] = "18";
+    r.call("font", { "", "10" });
+    r.call("font", { "Arial", "10" });
+    r.call("font", { "", "0" });
+    r.st.cfg.set("font.default", "Georgia");
+    r.call("font", { "", "10" });
+    const std::string log = ops_str(r.ops());
+    CHECK(log.find("font  20\nfont Arial 10\nfont  18\nfont Georgia 10\n") != std::string::npos);
+}
+
 TEST("runtime: font fallbacks — face pvar, Preferences override, default, alias") {
     Rig r;
     r.st.cfg.set("font.face_pvar", "MyFace");

@@ -1,4 +1,5 @@
 #pragma once
+#include "../core/ui_logic.h"
 #include "../ui/view.h"
 #include "../core/playlist_manager_logic.h"
 #include <memory>
@@ -49,7 +50,12 @@ private:
 
     gfx::Color col(const char* role, gfx::Color def) const;
     gfx::FontSpec font(bool bold) const;
-    ManagerLayout layout_for(int width) const { return manager_layout(width, m_widths, m_shown); }
+    ManagerLayout layout_for(int width) const {
+        ManagerLayout l = manager_layout(width, m_widths, m_shown);
+        l.header_h = ui_scaled(l.header_h);
+        l.row_h = ui_scaled(l.row_h);
+        return l;
+    }
     std::string widths_key() const { return "manager.widths." + m_name; }
     std::string columns_key() const { return "manager.columns." + m_name; }
     void header_menu(int x, int y);

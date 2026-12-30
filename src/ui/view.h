@@ -100,7 +100,7 @@ public:
 };
 struct TextFieldStyle {
     gfx::Color text{ 236, 238, 245 }, background{ 26, 27, 32 };
-    gfx::FontSpec font{ "Segoe UI", 13, false };
+    gfx::FontSpec font{ "", 13, false };
     std::string placeholder;
 };
 

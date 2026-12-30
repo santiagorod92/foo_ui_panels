@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <mutex>
 
 namespace pui {
 
@@ -347,5 +348,40 @@ std::string track_identity(const std::string& path) {
     if (path.compare(0, scheme.size(), scheme) != 0) return path;
     return path.substr(0, path.find('?'));
 }
+
+UiFontChoice resolve_ui_font(const std::string& platformFace, float platformPt, const std::string& faceOverride, const std::string& sizeOverride) {
+    UiFontChoice c;
+    c.platformFace = platformFace;
+    c.platformPt = platformPt > 0 ? platformPt : 9;
+    const std::string face = trim(faceOverride);
+    c.face = face.empty() ? platformFace : face;
+    const float pt = (float)atof(trim(sizeOverride).c_str());
+    c.pt = pt >= 4 && pt <= 72 ? pt : c.platformPt;
+    c.scale = c.pt / c.platformPt;
+    return c;
+}
+
+namespace {
+std::mutex g_uiFontMx;
+UiFontChoice g_uiFont;
+}
+
+void set_ui_font_choice(const UiFontChoice& c) {
+    std::lock_guard<std::mutex> lk(g_uiFontMx);
+    g_uiFont = c;
+}
+
+UiFontChoice ui_font_choice() {
+    std::lock_guard<std::mutex> lk(g_uiFontMx);
+    return g_uiFont;
+}
+
+gfx::FontSpec ui_font(float px, bool bold, bool italic) {
+    gfx::FontSpec f{ "", px * ui_font_choice().scale, false, bold };
+    f.italic = italic;
+    return f;
+}
+
+int ui_scaled(int px) { return (int)std::lround(px * ui_font_choice().scale); }
 
 }

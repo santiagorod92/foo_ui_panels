@@ -61,7 +61,7 @@ NSCursor* cursor_of(Cursor c) {
 
 NSFont* font_of(const gfx::FontSpec& f) {
     CGFloat px = f.points ? f.size * 96.0 / 72.0 : f.size;
-    NSFont* font = [NSFont fontWithName:ns(f.face) size:px];
+    NSFont* font = [NSFont fontWithName:ns(f.face.empty() ? gfx::default_face() : f.face) size:px];
     if (!font) font = [NSFont systemFontOfSize:px];
     if (f.bold) font = [[NSFontManager sharedFontManager] convertFont:font toHaveTrait:NSBoldFontMask];
     return font;

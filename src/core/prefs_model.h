@@ -63,8 +63,10 @@ inline constexpr const char* kVarsNote = N_("Persistent variables ($getpvar/$set
 inline constexpr const char* kVarsFind = N_("Find the skin's variables");
 inline constexpr const char* kVariable = N_("Variable");
 inline constexpr const char* kValue = N_("Value");
-inline constexpr const char* kOverridesNote = N_("Fallbacks used when the active skin doesn't set its own font / accent colour. "
-                                              "Leave blank to defer to the skin.");
+inline constexpr const char* kOverridesNote = N_("The font is used by the built-in panels, the layout wizard's layouts and any text the skin draws "
+                                              "without naming a font; the size scales them. Leave it blank for foobar2000's default font. "
+                                              "The accent colour is used where the skin doesn't set one.");
+inline constexpr const char* kSystemFont = N_("System font");
 inline constexpr const char* kFontFace = N_("Font face:");
 inline constexpr const char* kFontSize = N_("Size:");
 inline constexpr const char* kAccent = N_("Accent colour:");
@@ -175,6 +177,8 @@ public:
     std::string font_face() const { return get(kFontFaceKey); }
     std::string font_size() const { return get(kFontSizeKey); }
     void set_font(const std::string& face, const std::string& size);
+    std::string default_font_face() const;
+    std::string default_font_size() const;
     bool accent(gfx::Color& out) const;
     void set_accent(gfx::Color c);
     void clear_accent();

@@ -8,6 +8,8 @@
 #include "skin_paths.h"
 #include "skin_templates.h"
 #include "ui_logic.h"
+#include "prefs_model.h"
+#include "ui_font.h"
 #include "../panels/track_display.h"
 #include "../panels/popup.h"
 #include <foobar2000/SDK/cfg_var.h>
@@ -214,6 +216,7 @@ void save_all_pvars(const PvarMap& pvars) {
 void SkinEngine::load_pvars() {
     m_st.pvars = load_all_pvars();
     m_pvarsNotified = m_st.pvars;
+    refresh_ui_font(m_st.pvars);
 }
 
 void SkinEngine::seed_pvars() {
@@ -242,6 +245,12 @@ void SkinEngine::save_pvars() {
     const auto changes = changed_pvars(m_pvarsNotified, m_st.pvars);
     m_pvarsNotified = m_st.pvars;
     if (changes.empty()) return;
+    for (const auto& [name, value] : changes)
+        if (name == PrefsModel::kFontFaceKey || name == PrefsModel::kFontSizeKey) {
+            refresh_ui_font(m_st.pvars);
+            repaint_all();
+            break;
+        }
     service_enum_t<js_panel::js_panel_notify_api> e;
     service_ptr_t<js_panel::js_panel_notify_api> api;
     while (e.next(api))

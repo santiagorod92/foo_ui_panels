@@ -9,8 +9,6 @@
 
 namespace pui {
 
-static const gfx::FontSpec kTitleFont{ "Segoe UI", 16, false, true };
-static const gfx::FontSpec kTextFont{ "Segoe UI", 12, false };
 static const int kPad = 10;
 
 gfx::Color Biography::col(const char* role, gfx::Color def) const {
@@ -83,7 +81,7 @@ void Biography::paint(gfx::Canvas& cv) {
     cv.fill_rect(gfx::Rect{ 0, 0, W, H }, bg);
     m_link = gfx::Rect();
     auto message = [&](const std::string& s) {
-        cv.set_font(kTextFont);
+        cv.set_font(ui_font(12));
         cv.draw_text(s, gfx::Rect{ kPad, kPad, W - 2 * kPad, H - 2 * kPad }, gfx::kAlignCenter | gfx::kVCenter | gfx::kWordWrap, dim);
     };
     if (m_artist.empty()) { message(tr("Nothing is playing.")); return; }
@@ -104,11 +102,11 @@ void Biography::paint(gfx::Canvas& cv) {
         cv.draw_image(*info.image, gfx::RectF{ kPad + (tw - dw) / 2, (float)y, dw, dh }, gfx::RectF{ 0, 0, iw, ih });
         y += (int)dh + kPad;
     }
-    cv.set_font(kTitleFont);
+    cv.set_font(ui_font(16, true));
     const int th = cv.text_height(m_artist, tw, gfx::kWordWrap);
     cv.draw_text(m_artist, gfx::Rect{ kPad, y, tw, th }, gfx::kWordWrap, text);
     y += th + kPad / 2;
-    cv.set_font(kTextFont);
+    cv.set_font(ui_font(12));
     const std::string bio = info.found && !info.bio.empty() ? info.bio : std::string(tr("No biography for this artist."));
     const int bh = cv.text_height(bio, tw, gfx::kWordWrap);
     cv.draw_text(bio, gfx::Rect{ kPad, y, tw, bh }, gfx::kWordWrap, info.found ? text : dim);

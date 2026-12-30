@@ -357,6 +357,8 @@ NSStackView* column(NSArray<NSView*>* views) {
 
     _fontFace.stringValue = ns(_model->font_face());
     _fontSize.stringValue = ns(_model->font_size());
+    _fontFace.placeholderString = ns(_model->default_font_face());
+    _fontSize.placeholderString = ns(_model->default_font_size());
     pui::gfx::Color c(0, 140, 220);
     _model->accent(c);
     _accentWell.color = [NSColor colorWithSRGBRed:c.r / 255.0 green:c.g / 255.0 blue:c.b / 255.0 alpha:1];

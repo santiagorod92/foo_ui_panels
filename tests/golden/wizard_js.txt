@@ -1,12 +1,12 @@
 fill_rect 0,0,1000,700 #16181e
 gradient 0,0,1000,4 #0078d7>#005aaa
-font Segoe UI 20 bold
+font  20 bold
 text "Choose a layout" 28,22,916,12 f24 #f0f0f0
-font Segoe UI 10
+font  10
 text "Pick a starting point. It becomes a skin folder of its own, so anything in it can be changed later. Or use a skin you already have." 28,60,944,36 f160 #afb4be
 round_rect 28,100,210,32 6,6 #0078d7
 round_rect 250,100,110,32 6,6 #3a3e48
-font Segoe UI 10 bold
+font  10 bold
 text "Use my own skin folder..." 28,100,210,32 f29 #ffffff
 text "Close" 250,100,110,32 f29 #ffffff
 round_rect 28,150,224,152 8,8 #22252d
@@ -18,7 +18,7 @@ fill_rect 100,171,140,89 #262932
 fill_rect 40,260,200,5 #30333c
 img builtin:wizard/playlist-cover.png 40,162,200,104
 frame_rect 40,162,200,104 #464a56
-font Segoe UI 11 bold
+font  11 bold
 text "Playlist and cover" 40,274,200,20 f32 #ebeef5
 round_rect 268,150,224,152 8,8 #22252d
 fill_rect 280,162,200,104 #18191e
@@ -30,7 +30,7 @@ fill_rect 432,174,44,31 #0078d7
 fill_rect 280,260,200,5 #30333c
 img builtin:wizard/library.png 280,162,200,104
 frame_rect 280,162,200,104 #464a56
-font Segoe UI 11 bold
+font  11 bold
 text "Library" 280,274,200,20 f32 #ebeef5
 round_rect 508,150,224,152 8,8 #22252d
 fill_rect 520,162,200,104 #18191e
@@ -41,7 +41,7 @@ fill_rect 640,171,80,89 #262932
 fill_rect 520,260,200,5 #30333c
 img builtin:wizard/albums.png 520,162,200,104
 frame_rect 520,162,200,104 #464a56
-font Segoe UI 11 bold
+font  11 bold
 text "Album browser" 520,274,200,20 f32 #ebeef5
 round_rect 748,150,224,152 8,8 #22252d
 fill_rect 760,162,200,104 #18191e
@@ -51,7 +51,7 @@ fill_rect 760,171,200,89 #262932
 fill_rect 760,260,200,5 #30333c
 img builtin:wizard/playlist.png 760,162,200,104
 frame_rect 760,162,200,104 #464a56
-font Segoe UI 11 bold
+font  11 bold
 text "Playlist" 760,274,200,20 f32 #ebeef5
 round_rect 28,318,224,152 8,8 #22252d
 fill_rect 40,330,200,104 #18191e
@@ -63,7 +63,7 @@ fill_rect 40,411,200,17 #009688
 fill_rect 40,428,200,5 #30333c
 img builtin:wizard/now-playing.png 40,330,200,104
 frame_rect 40,330,200,104 #464a56
-font Segoe UI 11 bold
+font  11 bold
 text "Now playing" 40,442,200,20 f32 #ebeef5
 round_rect 268,318,224,152 8,8 #22252d
 fill_rect 280,330,200,104 #18191e
@@ -75,9 +75,9 @@ fill_rect 280,422,200,11 #d6a000
 img builtin:wizard/albums-js.png 280,330,200,104
 frame_rect 280,330,200,104 #464a56
 round_rect 446,336,28,16 4,4 #d6a000
-font Segoe UI 8 bold
+font  8 bold
 text "JS" 446,337,28,14 f33 #18191e
-font Segoe UI 11 bold
+font  11 bold
 text "Albums + JS" 280,442,200,20 f32 #ebeef5
 round_rect 508,318,224,152 8,8 #22252d
 fill_rect 520,330,200,104 #18191e
@@ -88,9 +88,9 @@ fill_rect 520,422,200,11 #d6a000
 img builtin:wizard/playlist-js.png 520,330,200,104
 frame_rect 520,330,200,104 #464a56
 round_rect 686,336,28,16 4,4 #d6a000
-font Segoe UI 8 bold
+font  8 bold
 text "JS" 686,337,28,14 f33 #18191e
-font Segoe UI 11 bold
+font  11 bold
 text "Playlist + JS" 520,442,200,20 f32 #ebeef5
 round_rect 748,318,224,152 8,8 #22252d
 fill_rect 760,330,200,104 #18191e
@@ -103,9 +103,9 @@ fill_rect 760,428,200,5 #30333c
 img builtin:wizard/cover-js.png 760,330,200,104
 frame_rect 760,330,200,104 #464a56
 round_rect 926,336,28,16 4,4 #d6a000
-font Segoe UI 8 bold
+font  8 bold
 text "JS" 926,337,28,14 f33 #18191e
-font Segoe UI 11 bold
+font  11 bold
 text "Cover + JS" 760,442,200,20 f32 #ebeef5
 round_rect 28,486,224,152 8,8 #22252d
 fill_rect 40,498,200,104 #18191e
@@ -118,9 +118,9 @@ fill_rect 40,590,200,11 #d6a000
 img builtin:wizard/library-js.png 40,498,200,104
 frame_rect 40,498,200,104 #464a56
 round_rect 206,504,28,16 4,4 #d6a000
-font Segoe UI 8 bold
+font  8 bold
 text "JS" 206,505,28,14 f33 #18191e
-font Segoe UI 11 bold
+font  11 bold
 text "Library + Navidrome" 40,610,200,20 f32 #ebeef5
 button 28,100,210,32 SKIN:CHOOSE_FOLDER tooltip=Load a skin from a folder
 button 250,100,110,32 WIZARD:CLOSE

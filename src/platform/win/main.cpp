@@ -12,6 +12,7 @@
 #include "../../core/image_cache.h"
 #include "../../core/fs_util.h"
 #include "../../core/ui_logic.h"
+#include "../../core/ui_font.h"
 #include "../../core/ui_settings.h"
 #include "../../core/log.h"
 #include <cmath>
@@ -674,5 +675,29 @@ private:
 };
 
 static user_interface_factory<panels_ui> g_panels_ui_factory;
+
+}
+
+namespace pui {
+
+PlatformFont platform_ui_font() {
+    PlatformFont out;
+    LOGFONTW lf{};
+    HFONT f = nullptr;
+    if (auto ui = ui_config_manager::tryGet(); ui.is_valid()) f = ui->query_font(ui_font_default);
+    if (!f || !GetObjectW(f, sizeof lf, &lf)) {
+        NONCLIENTMETRICSW m{};
+        m.cbSize = sizeof m;
+        if (!SystemParametersInfoW(SPI_GETNONCLIENTMETRICS, sizeof m, &m, 0)) return out;
+        lf = m.lfMessageFont;
+    }
+    out.face = pfc::stringcvt::string_utf8_from_wide(lf.lfFaceName).get_ptr();
+    HDC dc = GetDC(nullptr);
+    const int dpi = dc ? GetDeviceCaps(dc, LOGPIXELSY) : 96;
+    if (dc) ReleaseDC(nullptr, dc);
+    const int h = lf.lfHeight < 0 ? -lf.lfHeight : lf.lfHeight;
+    if (h > 0) out.pt = (float)std::lround(h * 72.0 / (dpi > 0 ? dpi : 96));
+    return out;
+}
 
 }

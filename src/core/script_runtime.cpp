@@ -1,5 +1,6 @@
 #include "script_runtime.h"
 #include "script_util.h"
+#include "ui_logic.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
@@ -700,9 +701,12 @@ void ScriptRuntime::select_font(const std::string& faceIn, int size, const std::
         return it != m_st.pvars.end() ? it->second : std::string();
     };
     if (face.empty()) face = pvar(m_st.cfg.str("font.face_pvar"));
-    if (face.empty()) face = pvar("_prefs_font_face");
-    if (face.empty()) face = m_st.cfg.str("font.default", "Tahoma");
-    if (size <= 0) size = atoi(pvar("_prefs_font_size").c_str());
+    const UiFontChoice platform = ui_font_choice();
+    const UiFontChoice ui = resolve_ui_font(platform.platformFace, platform.platformPt, pvar("_prefs_font_face"), pvar("_prefs_font_size"));
+    const bool userFace = !trim_ws(pvar("_prefs_font_face")).empty();
+    if (face.empty() && !userFace) face = m_st.cfg.str("font.default");
+    const bool defaultFont = face.empty();
+    if (defaultFont) face = ui.face;
     bool bold = false, italic = false, underline = false, hasGlow = false;
     gfx::Color glow;
     int expand = 2, alpha = 255;
@@ -727,7 +731,9 @@ void ScriptRuntime::select_font(const std::string& faceIn, int size, const std::
     m_glowExpand = hasGlow ? expand : 0;
     m_glowAlpha = hasGlow ? alpha : 0;
     gfx::FontSpec spec;
-    spec.face = face; spec.size = (float)(size > 0 ? size : 9); spec.points = true;
+    spec.face = face;
+    spec.size = size > 0 ? (defaultFont ? size * ui.scale : (float)size) : ui.pt;
+    spec.points = true;
     spec.bold = bold; spec.italic = italic; spec.underline = underline;
     if (!m_cv.set_font(spec)) {
         std::string alias = face_alias(m_st.cfg, face);

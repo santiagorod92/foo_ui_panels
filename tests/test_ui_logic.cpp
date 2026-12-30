@@ -260,3 +260,28 @@ TEST("ui_logic: track_identity drops the metadata a navidrome:// location carrie
     CHECK_EQ(track_identity("navidrome://track/abc"), std::string("navidrome://track/abc"));
     CHECK_EQ(track_identity("file:///music/a.flac?x"), std::string("file:///music/a.flac?x"));
 }
+
+TEST("resolve_ui_font: foobar2000's font unless Preferences overrides the face or size") {
+    UiFontChoice c = resolve_ui_font("Segoe UI", 9, "", "");
+    CHECK_EQ(c.face, std::string("Segoe UI"));
+    CHECK(c.pt == 9 && c.scale == 1);
+    c = resolve_ui_font("Segoe UI", 9, " Verdana ", "12");
+    CHECK_EQ(c.face, std::string("Verdana"));
+    CHECK(c.pt == 12 && c.scale > 1.33f && c.scale < 1.34f);
+    c = resolve_ui_font("", 13, "", "500");
+    CHECK_EQ(c.face, std::string());
+    CHECK(c.pt == 13 && c.scale == 1);
+    c = resolve_ui_font("Tahoma", 0, "", "x");
+    CHECK(c.pt == 9 && c.platformPt == 9);
+}
+
+TEST("ui_font and ui_scaled: the default face, sizes scaled by the chosen size") {
+    const UiFontChoice before = ui_font_choice();
+    set_ui_font_choice(resolve_ui_font("Segoe UI", 9, "", "18"));
+    const gfx::FontSpec f = ui_font(13, true);
+    CHECK_EQ(f.face, std::string());
+    CHECK(f.size == 26 && !f.points && f.bold && !f.italic);
+    CHECK_EQ(ui_scaled(20), 40);
+    set_ui_font_choice(before);
+    CHECK_EQ(ui_scaled(20), 20);
+}

@@ -1,4 +1,5 @@
 #include "prefs_model.h"
+#include "ui_font.h"
 #include "prefs_store.h"
 #include "skin_engine.h"
 #include "skin_paths.h"
@@ -37,6 +38,7 @@ public:
         s.mcpEnabled = mcp_enabled();
         s.language = ui_language();
         s.pvars = load_all_pvars();
+        refresh_ui_font(s.pvars);
         return s;
     }
 

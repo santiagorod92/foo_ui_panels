@@ -3,6 +3,22 @@
 All notable changes to foo_ui_panels (Panels UI, reborn). Versions are the `v*` git tags; the
 GitHub release of each version has the downloadable `.fb2k-component`.
 
+## [1.38.0](https://github.com/santiagorod92/foo_ui_panels/compare/v1.37.0...v1.38.0) (2026-12-30)
+
+### Added
+- The font and size of Preferences › Display › Panels UI (reborn) › Overrides now apply to the
+  built-in panels (playlists, library, album grid, search, biography, lyrics) and to every `$font`
+  that names no face; left blank they're foobar2000's default font (Segoe UI 9 pt on Windows, the
+  system font on macOS). A skin can write `$font(,12)` or `font.<kind> = , 13` for the default font.
+
+### Fixed
+- A font that isn't installed no longer draws in an odd fallback: text uses the default font, and
+  icon faces such as Segoe UI Symbol or Segoe Fluent Icons use an installed symbol font, so the
+  transport icons no longer show as boxes on Linux with Wine.
+
+### Changed
+- The built-in skins, templates and imported skins use the default font instead of naming Segoe UI.
+
 ## [1.37.0](https://github.com/santiagorod92/foo_ui_panels/compare/v1.36.3...v1.37.0) (2026-12-29)
 
 ### Highlights

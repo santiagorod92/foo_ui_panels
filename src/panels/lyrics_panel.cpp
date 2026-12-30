@@ -323,7 +323,7 @@ void LyricsPanel::paint(gfx::Canvas& cv) {
     }
     if (s.dim > 0) fill_alpha(cv, 0, 0, W, H, gfx::Color(0, 0, 0), s.dim * 255 / 100);
 
-    gfx::FontSpec fnorm{ "Segoe UI", (float)s.size, true }, fbold = fnorm;
+    gfx::FontSpec fnorm{ "", (float)s.size, true }, fbold = fnorm;
     fbold.bold = true;
     cv.set_font(fnorm);
     m_link = gfx::Rect();
@@ -411,7 +411,7 @@ void LyricsPanel::paint(gfx::Canvas& cv) {
                 ? trf("All {0} lines stamped - right-click to save", { std::to_string(count) })
                 : trf("Sync {0}/{1} - Space or click: stamp the highlighted line as it starts - Backspace: undo - Esc: cancel",
                       { std::to_string(m_sync.stamped()), std::to_string(count) });
-            gfx::FontSpec fh{ "Segoe UI", (float)std::max(8, s.size * 2 / 3), true };
+            gfx::FontSpec fh{ "", (float)std::max(8, s.size * 2 / 3), true };
             cv.set_font(fh);
             const unsigned hf = gfx::kAlignCenter | gfx::kWordWrap;
             const int hh = cv.text_height(hdr, W - 16, hf) + 10;

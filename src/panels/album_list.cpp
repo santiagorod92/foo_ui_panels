@@ -1,4 +1,5 @@
 #include "album_list.h"
+#include "../core/ui_logic.h"
 #include "../core/skin_engine.h"
 #include "../core/log.h"
 #include "../core/image_cache.h"
@@ -284,8 +285,8 @@ void AlbumList::paint(gfx::Canvas& cv) {
 
     gfx::Color accent(0, 140, 220);
     if (m_engine && !m_engine->configured_color("album_list", "highlight", accent)) m_engine->theme_color(accent);
-    static const gfx::FontSpec fTitle{ "Segoe UI", 11, false, true };
-    static const gfx::FontSpec fArtist{ "Segoe UI", 10, false };
+    const gfx::FontSpec fTitle = ui_font(11, true);
+    const gfx::FontSpec fArtist = ui_font(10);
 
     const GridLayout gl = grid(W);
     const int cellW = gl.cellW, cellH = gl.cellH;
@@ -354,7 +355,7 @@ void AlbumList::paint(gfx::Canvas& cv) {
 
 void AlbumList::paint_filter_bar(gfx::Canvas& cv, int W) {
     if (m_filter.empty()) return;
-    static const gfx::FontSpec f{ "Segoe UI", 10, false, true };
+    const gfx::FontSpec f = ui_font(10, true);
     cv.set_font(f);
     const std::string text = trf("Search: {0}   {1} of {2}", { m_filter, std::to_string(m_groups.size()), std::to_string(m_all.size()) });
     const int h = 22, w = std::min(W - 12, cv.text_width(text) + 20);
@@ -429,8 +430,8 @@ void AlbumList::paint_coverflow(gfx::Canvas& cv, int W, int H) {
     draw_one(c);
 
     const Group& cg = m_groups[std::clamp(c, 0, n - 1)];
-    static const gfx::FontSpec fTitle{ "Segoe UI", 17, false, true };
-    static const gfx::FontSpec fSub{ "Segoe UI", 13, false };
+    const gfx::FontSpec fTitle = ui_font(17, true);
+    const gfx::FontSpec fSub = ui_font(13);
     cv.set_font(fTitle);
     cv.draw_text(cg.album.get_ptr(), gfx::Rect::ltrb(12, H - 50, W - 12, H - 28), kCaption, color_of("text", gfx::Color(245, 247, 255)));
     cv.set_font(fSub);

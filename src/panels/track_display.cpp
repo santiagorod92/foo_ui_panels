@@ -6,9 +6,9 @@
 namespace pui {
 
 static const char* kDefaultScript =
-    "$font(Segoe UI,15,b)$drawstring([%title%],6,4,%el_width%,22,255-255-255,)"
-    "$font(Segoe UI,11,)$drawstring([%artist%][ \xe2\x80\x94 %album%],6,28,%el_width%,18,200-200-210,)"
-    "$font(Segoe UI,11,)$drawstring([%playback_time% / %length%],6,48,%el_width%,18,160-200-255,)";
+    "$font(,15,b)$drawstring([%title%],6,4,%el_width%,22,255-255-255,)"
+    "$font(,11,)$drawstring([%artist%][ \xe2\x80\x94 %album%],6,28,%el_width%,18,200-200-210,)"
+    "$font(,11,)$drawstring([%playback_time% / %length%],6,48,%el_width%,18,160-200-255,)";
 
 TrackDisplay::TrackDisplay(SkinEngine* engine, std::string name)
     : m_engine(engine), m_name(std::move(name)) {

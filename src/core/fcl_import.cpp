@@ -538,7 +538,7 @@ public:
         for (size_t n = 0; n < names.size(); n += 6) {
             std::string row;
             for (size_t k = n; k < std::min(names.size(), n + 6); ++k) row += (k > n ? "  " : "") + names[k] + "=$get(ps." + names[k] + ")";
-            lines.push_back("$font(Segoe UI,11,)$drawstring(" + row + ",4,$sub(%_height%," + std::to_string(14 * (rows - n / 6)) +
+            lines.push_back("$font(,11,)$drawstring(" + row + ",4,$sub(%_height%," + std::to_string(14 * (rows - n / 6)) +
                             "),%_width%,14,120-255-120)");
         }
     }
@@ -641,7 +641,7 @@ private:
     std::string panel(const std::string& box, const std::string& kind) {
         const std::string g = "$get(" + box + ".x),$get(" + box + ".y),$get(" + box + ".w),$get(" + box + ".h)";
         if (!m_outline) return "$panel(" + box + "," + kind + "," + g + ")";
-        return "$drawrect(" + g + ",brushcolor-null pencolor-255-80-80)$font(Segoe UI,11,)$drawstring(" + box + " " + kind + " $get(" + box +
+        return "$drawrect(" + g + ",brushcolor-null pencolor-255-80-80)$font(,11,)$drawstring(" + box + " " + kind + " $get(" + box +
                ".x)/$get(" + box + ".y) $get(" + box + ".w)x$get(" + box + ".h),$add($get(" + box + ".x),3),$add($get(" + box +
                ".y),2),$get(" + box + ".w),16,255-220-120)";
     }

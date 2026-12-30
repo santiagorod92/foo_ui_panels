@@ -1,4 +1,6 @@
 #include "panels_ui_api.h"
+#include "ui_logic.h"
+#include <cmath>
 #include "skin_engine.h"
 
 namespace pui {
@@ -77,8 +79,9 @@ public:
         const auto& live = SkinEngine::live();
         ConfigFont f;
         if (!name || live.empty() || !live.front()->panel_ui_font(name, kind, f)) return false;
-        face = f.face.c_str();
-        px = f.px;
+        const UiFontChoice ui = ui_font_choice();
+        face = (f.face.empty() ? ui.face : f.face).c_str();
+        px = f.face.empty() && f.px > 0 ? (int)std::lround(f.px * ui.scale) : f.px;
         style = f.style;
         return true;
     }

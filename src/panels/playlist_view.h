@@ -65,7 +65,7 @@ private:
     const GroupedRows& layout();
     void update_fonts();
     struct ListFont {
-        std::string face = "Segoe UI";
+        std::string face;
         int style = 0;
         ListScale sc;
     };

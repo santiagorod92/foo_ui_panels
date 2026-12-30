@@ -77,7 +77,7 @@ bool parse_config_font(const std::string& v, ConfigFont& out) {
         const size_t a = s.find_first_not_of(" \t"), b = s.find_last_not_of(" \t");
         s = a == std::string::npos ? std::string() : s.substr(a, b - a + 1);
     }
-    if (parts[0].empty()) return false;
+    if (parts.size() == 1 && parts[0].empty()) return false;
     ConfigFont f;
     f.face = parts[0];
     for (size_t i = 1; i < parts.size(); ++i) {

@@ -46,7 +46,7 @@ std::string status() {
     return i18n::substitute(R"PUI(
 // ---- Status bar --------------------------------------------------------------------------------
 $drawrect(0,$eval(%_height% - 22),%_width%,22,brushcolor-36-38-46 pencolor-null)
-$font(Segoe UI,9)
+$font(,9)
 $drawstring($if(%isplaying%,$if(%ispaused%,{0},{1})   %codec%[   %bitrate% kbps]   %playback_time%[ / %length%],{2}),10,$eval(%_height% - 19),$eval(%_width% - 20),18,150-155-165)
 )PUI", { tf_quote(tr("Paused")), tf_quote(tr("Playing")), tf_quote(tr("Stopped")) });
 }
@@ -54,9 +54,9 @@ $drawstring($if(%isplaying%,$if(%ispaused%,{0},{1})   %codec%[   %bitrate% kbps]
 std::string now_playing(const std::string& x, const std::string& y, const std::string& w) {
     auto at = [&](int dy) { return "$eval(" + y + " + " + std::to_string(dy) + ")"; };
     return "\n// ---- What's playing ----------------------------------------------------------------------------\n"
-           "$font(Segoe UI,12,bold)\n"
+           "$font(,12,bold)\n"
            "$drawstring($if(%isplaying%,%title%," + tf_quote(tr("Nothing playing")) + ")," + x + "," + y + "," + w + ",22,235-238-245)\n"
-           "$font(Segoe UI,10)\n"
+           "$font(,10)\n"
            "$drawstring($if(%isplaying%,%artist%)," + x + "," + at(22) + "," + w + ",18,160-165-175)\n"
            "$drawstring($if(%isplaying%,%album%[ '('%date%')'])," + x + "," + at(40) + "," + w + ",18,120-125-135)\n";
 }
@@ -85,10 +85,10 @@ const char* now_playing_js() {
     return R"JSNOW(include('lib/palette.js');
 
 const fonts = {
-    title: gdi.Font('Segoe UI', 14, 1),
-    info: gdi.Font('Segoe UI', 12, 0),
-    small: gdi.Font('Segoe UI', 11, 0),
-    note: gdi.Font('Segoe UI', 20, 0),
+    title: gdi.Font('', 14, 1),
+    info: gdi.Font('', 12, 0),
+    small: gdi.Font('', 11, 0),
+    note: gdi.Font('', 20, 0),
 };
 const tf = {
     title: fb.TitleFormat('%title%'),
@@ -230,10 +230,10 @@ const char* library_tree_js() {
     return R"JSLIB(include('lib/palette.js');
 
 const fonts = {
-    head: gdi.Font('Segoe UI', 12, 1),
-    artist: gdi.Font('Segoe UI', 13, 1),
-    album: gdi.Font('Segoe UI', 12, 0),
-    small: gdi.Font('Segoe UI', 11, 0),
+    head: gdi.Font('', 12, 1),
+    artist: gdi.Font('', 13, 1),
+    album: gdi.Font('', 12, 0),
+    small: gdi.Font('', 11, 0),
 };
 const ROW = 24, HEAD = 30, PLAYLIST = 'Library selection';
 const tfGroup = fb.TitleFormat('$if2(%album artist%,Unknown artist)^^$if2(%album%,Unknown album)^^%date%');
@@ -450,9 +450,9 @@ const char* navidrome_artists_js() {
     return R"JSNDA(include('lib/palette.js');
 
 const fonts = {
-    head: gdi.Font('Segoe UI', 12, 1),
-    name: gdi.Font('Segoe UI', 13, 0),
-    small: gdi.Font('Segoe UI', 11, 0),
+    head: gdi.Font('', 12, 1),
+    name: gdi.Font('', 13, 0),
+    small: gdi.Font('', 11, 0),
 };
 const ROW = 24, HEAD = 30;
 let artists = [];
@@ -725,7 +725,7 @@ std::vector<SkinTemplate> build() {
             "$panel(Playlist,Single Column Playlist,$eval(%_width% * 11 / 20 + 1),40,$eval(%_width% - %_width% * 11 / 20 - 1),$eval(%_height% - 62)))\n" +
             status(),
         ini("Cover + JS Panel") + "panel.Overlay.script = js/cover_overlay.js\npanel.Overlay.transparent = 1\n"
-            "color.Overlay.text = 245 247 250\nfont.Overlay.default = Segoe UI, 17, bold\nfont.Overlay.lists = Segoe UI, 12\n",
+            "color.Overlay.text = 245 247 250\nfont.Overlay.default = , 17, bold\nfont.Overlay.lists = , 12\n",
         true, { { "js/cover_overlay.js", cover_overlay_js() }, { "js/lib/palette.js", palette_js() } } });
 
     t.push_back({ "library-js", N_("Library + Navidrome"),
@@ -797,13 +797,13 @@ std::string layout_wizard_script(bool jsPanel) {
     std::string s = R"PUI(
 $drawrect(0,0,%_width%,%_height%,brushcolor-22-24-30 pencolor-null)
 $gradientrect(0,0,%_width%,4,0-120-215,0-90-170)
-$font(Segoe UI,20,bold,240-240-240)
+$font(,20,bold,240-240-240)
 $alignabs(28,22,$eval(%_width% - 56),34,left,top){0}
-$font(Segoe UI,10)
+$font(,10)
 $drawstring({1},28,60,$eval(%_width% - 56),36,175-180-190,wrap)
 $drawroundrect(28,100,210,32,6,6,0-120-215)
 $drawroundrect(250,100,110,32,6,6,58-62-72)
-$font(Segoe UI,10,bold,255-255-255)
+$font(,10,bold,255-255-255)
 $textbutton(28,100,210,32,{2},,SKIN:CHOOSE_FOLDER,TOOLTIP,{3})
 $textbutton(250,100,110,32,{4},,WIZARD:CLOSE)
 )PUI";
@@ -834,12 +834,12 @@ $textbutton(250,100,110,32,{4},,WIZARD:CLOSE)
         s += "$drawrect(" + e(TX) + "," + e(TY) + "," + e(TW) + "," + e(TH) + ",brushcolor-null pencolor-70-74-86)\n";
         if (t.needs_js_panel) {
             s += "$drawroundrect(" + e(TX + " + " + TW + " - 34") + "," + e(TY + " + 6") + ",28,16,4,4,214-160-0)\n";
-            s += "$font(Segoe UI,8,bold)\n";
+            s += "$font(,8,bold)\n";
             s += "$drawstring(JS," + e(TX + " + " + TW + " - 34") + "," + e(TY + " + 7") + ",28,14,24-25-30,center)\n";
         }
-        s += "$font(Segoe UI,11,bold)\n";
+        s += "$font(,11,bold)\n";
         s += "$drawstring(" + tf_quote(tr(t.name)) + "," + e(TX) + "," + e(Y + " + " + PH + " + 12") + "," + e(TW) + ",20,235-238-245)\n";
-        s += "$ifgreater(" + TEXT + ",0,$font(Segoe UI,9)$drawstring(" + tf_quote(tr(t.summary)) + "," + e(TX) + "," +
+        s += "$ifgreater(" + TEXT + ",0,$font(,9)$drawstring(" + tf_quote(tr(t.summary)) + "," + e(TX) + "," +
              e(Y + " + " + PH + " + 34") + "," + e(TW) + ",50,150-155-165,wrap),)\n";
     }
     return s;

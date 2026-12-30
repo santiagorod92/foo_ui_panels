@@ -9,13 +9,13 @@ fill_rect 148,18,700,4 #343740
 fill_rect 864,18,90,4 #343740
 fill_rect 864,18,0,4 #a0a5af
 text "☰" 962,4,32,32 f29 #e1e4eb
-font Segoe UI 12 bold
+font  12 bold
 text "Nothing playing" 12,470,410,22 f32 #ebeef5
-font Segoe UI 10
+font  10
 text "" 12,492,410,18 f32 #a0a5af
 text "" 12,510,410,18 f32 #787d87
 fill_rect 0,618,1000,22 #24262e
-font Segoe UI 9
+font  9
 text "Stopped" 10,621,980,18 f32 #969ba5
 button 6,4,32,32 Previous tooltip=Previous
 button 38,4,32,32 Play tooltip=Play / pause
