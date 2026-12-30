@@ -2,6 +2,7 @@
 #include "pui_import.h"
 #include "fs_util.h"
 #include "../../third_party/bzip2/bzlib.h"
+#define MINIZ_NO_ZLIB_COMPATIBLE_NAMES
 #include "../../third_party/miniz/miniz.h"
 #include <algorithm>
 #include <cstdint>

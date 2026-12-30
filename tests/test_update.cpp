@@ -1,5 +1,6 @@
 #include "test.h"
 #include "update/update_core.h"
+#define MINIZ_NO_ZLIB_COMPATIBLE_NAMES
 #include "../third_party/miniz/miniz.h"
 #include <filesystem>
 #include <fstream>

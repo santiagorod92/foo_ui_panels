@@ -1,4 +1,5 @@
 #include "mcp.h"
+#define MINIZ_NO_ZLIB_COMPATIBLE_NAMES
 #include "../../third_party/miniz/miniz.h"
 #include <algorithm>
 #include <chrono>

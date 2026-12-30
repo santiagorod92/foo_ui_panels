@@ -32,7 +32,7 @@ static size_t find_by_guid(const GUID& g) {
 }
 static std::string key_of(const GUID& g) { return std::string((const char*)&g, sizeof(GUID)); }
 
-struct PlaylistManager::Events : playlist_callback_impl_base {
+struct PlaylistManager::Events final : playlist_callback_impl_base {
     explicit Events(PlaylistManager* v)
         : playlist_callback_impl_base(flag_on_items_added | flag_on_items_removed | flag_on_items_modified |
                                       flag_on_items_replaced | flag_on_playlist_activate | flag_on_playlist_created |

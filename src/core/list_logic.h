@@ -66,7 +66,7 @@ struct ColumnRef {
     ColumnRef(PlaylistColumn k = PlaylistColumn::None, int i = -1) : kind(k), custom(i) {}
     bool operator==(const ColumnRef&) const = default;
 };
-struct CustomColumn { std::string label, format; int width = 60; bool right = false; bool shown = true; std::string sort; };
+struct CustomColumn { std::string label, format; int width = 60; bool right = false; bool shown = true; std::string sort{}; };
 struct ProviderColumn { std::string id, label, format, sort; bool right = false; };
 std::vector<CustomColumn> default_ui_columns(const std::string& config, const std::vector<ProviderColumn>& available, size_t* unresolved = nullptr);
 bool parse_custom_column(const std::string& spec, CustomColumn& out);

@@ -1,6 +1,7 @@
 #include "test.h"
 #include "core/fooava_import.h"
 #include "../third_party/bzip2/bzlib.h"
+#define MINIZ_NO_ZLIB_COMPATIBLE_NAMES
 #include "../third_party/miniz/miniz.h"
 #include <algorithm>
 #include <cstdlib>
