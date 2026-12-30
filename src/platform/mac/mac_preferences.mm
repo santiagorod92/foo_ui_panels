@@ -101,7 +101,7 @@ NSStackView* column(NSArray<NSView*>* views) {
         [tabs addTabViewItem:item];
     }
     NSTextField* credit = [NSTextField labelWithString:
-        [NSString stringWithFormat:@"%@\n%@", ns(text::kAuthor), ns(text::kSourceUrl)]];
+        [NSString stringWithFormat:@"%@\n%@\n%@", ns(text::kAuthor), ns(text::version_line(pui::component_version())), ns(text::kSourceUrl)]];
     credit.textColor = [NSColor tertiaryLabelColor];
     credit.font = [NSFont systemFontOfSize:10];
     credit.selectable = YES;

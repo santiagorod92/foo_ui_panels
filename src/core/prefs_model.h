@@ -108,6 +108,7 @@ inline constexpr const char* kPickColour = N_("Pick colour...");
 inline constexpr const char* kUseSkinAccent = N_("Use the skin's");
 inline constexpr const char* kSkinDefault = N_("the skin's");
 inline constexpr const char* kAuthor = N_("Author: Santiago Rodriguez");
+inline std::string version_line(const std::string& version) { return trf("Version: {0}", { version }); }
 inline constexpr const char* kSourceUrl = "https://github.com/santiagorod92/foo_ui_panels";
 }
 

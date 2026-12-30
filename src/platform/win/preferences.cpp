@@ -142,7 +142,8 @@ private:
         m_tab = child(wnd, WC_TABCONTROLW, L"", WS_TABSTOP | WS_CLIPSIBLINGS, kIdTab);
         dark::subclass_tab(m_tab, &m_dark);
         m_credit[0] = child(wnd, L"STATIC", w(prefs_text::kAuthor).c_str(), SS_NOPREFIX);
-        m_credit[1] = child(wnd, L"STATIC", w(prefs_text::kSourceUrl).c_str(), SS_NOPREFIX);
+        m_credit[1] = child(wnd, L"STATIC", to_wide(prefs_text::version_line(component_version())).c_str(), SS_NOPREFIX);
+        m_credit[2] = child(wnd, L"STATIC", w(prefs_text::kSourceUrl).c_str(), SS_NOPREFIX);
         for (const char* t : prefs_text::kTabs) {
             const std::wstring name = w(t);
             TCITEMW ti = {}; ti.mask = TCIF_TEXT; ti.pszText = (LPWSTR)name.c_str();
@@ -464,9 +465,9 @@ private:
     }
     void layout() {
         RECT rc; GetClientRect(m_wnd, &rc);
-        const int lineH = 18, creditH = lineH * 2 + 8;
+        const int lineH = 18, creditH = lineH * 3 + 8;
         rc.bottom = std::max(0, (int)rc.bottom - creditH);
-        for (int i = 0; i < 2; ++i)
+        for (int i = 0; i < 3; ++i)
             MoveWindow(m_credit[i], 8, rc.bottom + 4 + i * lineH, std::max(0, (int)rc.right - 16), lineH, TRUE);
         MoveWindow(m_tab, 0, 0, rc.right, rc.bottom, TRUE);
         RECT disp = rc; TabCtrl_AdjustRect(m_tab, FALSE, &disp);
@@ -664,7 +665,7 @@ private:
             return 1;
         }
         case WM_CTLCOLORSTATIC: case WM_CTLCOLOREDIT: case WM_CTLCOLORLISTBOX: case WM_CTLCOLORBTN: {
-            const bool credit = self && ((HWND)lp == self->m_credit[0] || (HWND)lp == self->m_credit[1]);
+            const bool credit = self && std::find(std::begin(self->m_credit), std::end(self->m_credit), (HWND)lp) != std::end(self->m_credit);
             if (self && self->m_dark) return dark::ctl_color(msg, (HDC)wp, credit);
             if (credit) {
                 SetTextColor((HDC)wp, GetSysColor(COLOR_GRAYTEXT));
@@ -725,7 +726,7 @@ private:
     std::string m_previewPath;
 
     HWND m_wnd = nullptr, m_tab = nullptr;
-    HWND m_credit[2] = {};
+    HWND m_credit[3] = {};
     HWND m_pageGeneral = nullptr, m_pageScript = nullptr, m_pageVariables = nullptr, m_pageOverrides = nullptr,
          m_pageMcp = nullptr, m_pageDiag = nullptr;
     HWND m_mcpEnabled = nullptr, m_mcpNote = nullptr, m_mcpStatusLabel = nullptr, m_mcpStatus = nullptr, m_mcpTokenLabel = nullptr,
